@@ -4,374 +4,823 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Precificador Universal</title>
+<meta name="description" content="Calcule o preço de venda de qualquer produto ou serviço, com materiais, mão de obra, impostos e margem.">
+<meta name="theme-color" content="#0f1720">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
-:root{--bg:#0f1720;--panel:#16212c;--panel2:#1c2a37;--accent:#2dd4bf;--accent2:#f59e0b;--text:#e6edf3;--muted:#9fb0bd;--danger:#ef4444;--border:#2a3b48;}
+:root{--bg:#0f1720;--panel:#16212c;--panel2:#1c2a37;--accent:#2dd4bf;--accent2:#f59e0b;--text:#e6edf3;--muted:#9fb0bd;--danger:#ef4444;--ok:#22c55e;--border:#2a3b48;
+--s-custo:#338ced;--s-impostos:#e76624;--s-financeiro:#9887ef;--s-comissao:#e24d8b;--s-lucro:#0aac23;}
 *{box-sizing:border-box;}
-body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text);padding:20px;}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);padding:20px;}
 h1{font-size:22px;margin:0 0 4px 0;}
-h2{font-size:16px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:6px;margin-top:28px;}
+h2{font-size:16px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:6px;margin:0 0 12px 0;}
+h3{font-size:14px;margin:16px 0 8px 0;color:var(--text);}
 .sub{color:var(--muted);font-size:13px;margin-bottom:14px;}
 .container{max-width:1250px;margin:0 auto;}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:16px;}
 .row{display:flex;gap:12px;flex-wrap:wrap;}
 .col{flex:1;min-width:140px;}
 label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;}
-input,select{width:100%;padding:7px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:13px;}
-button{cursor:pointer;border:none;border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;}
+input,select{width:100%;padding:7px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:14px;font-family:inherit;}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+button{cursor:pointer;border:none;border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;font-family:inherit;}
 .btn-primary{background:var(--accent);color:#00201c;}
 .btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);}
 .btn-danger{background:transparent;color:var(--danger);border:1px solid var(--danger);padding:5px 9px;}
 .btn-small{padding:5px 10px;font-size:12px;}
 .btn-example{background:var(--panel2);border:1px solid var(--accent);color:var(--accent);padding:6px 12px;font-size:12px;border-radius:16px;}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
 table{width:100%;border-collapse:collapse;font-size:13px;}
-th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left;}
-th{color:var(--muted);font-size:12px;text-transform:uppercase;}
+#tabelaMateriais{min-width:880px;}
+#tabelaMaoObra,#tabelaAdicionais{min-width:520px;}
+th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle;}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;font-weight:600;}
+td input,td select{min-width:64px;}
+td:first-child input{min-width:160px;}
 tfoot td{font-weight:700;}
-.num{text-align:right;}
+.num{text-align:right;white-space:nowrap;}
+.col-acao{width:40px;}
+tr.linha-erro td{background:rgba(245,158,11,.08);}
+.erro-txt{color:var(--accent2);font-size:11.5px;font-weight:600;white-space:normal;}
 .actions-bar{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;}
-.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;}
 .summary-item{background:var(--panel2);border-radius:8px;padding:12px 14px;border:1px solid var(--border);}
 .summary-item .label{font-size:12px;color:var(--muted);}
 .summary-item .value{font-size:20px;font-weight:700;margin-top:4px;}
+.summary-item .nota{font-size:11.5px;color:var(--muted);margin-top:4px;}
 .highlight{border-color:var(--accent);}
 .highlight .value{color:var(--accent);font-size:26px;}
-.warn{color:var(--accent2);font-size:12px;margin-top:6px;}
+.avisos{margin-top:10px;}
+.avisos:empty{display:none;}
+.avisos div{color:var(--accent2);font-size:12.5px;margin-top:4px;}
 .tag{font-size:11px;background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:2px 6px;color:var(--muted);}
 footer{text-align:center;color:var(--muted);font-size:11px;margin-top:30px;}
 .top-actions{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
 .help-box{background:var(--panel2);border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.6;}
 .help-box b{color:var(--text);}
-.examples-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
-#statusExemplo{font-size:12px;color:var(--ok);margin-left:8px;}
+.examples-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.dica{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;}
+.dica:empty{display:none;}
+details.card>summary{cursor:pointer;font-size:16px;color:var(--accent);font-weight:700;list-style:none;}
+details.card>summary::-webkit-details-marker{display:none;}
+details.card>summary::before{content:"▸ ";}
+details.card[open]>summary::before{content:"▾ ";}
+details.card[open]>summary{border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:12px;}
+.resultado-destaque{font-size:22px;font-weight:700;color:var(--accent);}
+.positivo{color:var(--ok);}
+.negativo{color:var(--danger);}
+/* composição do preço */
+.barra{display:flex;gap:2px;height:10px;margin:6px 0 12px 0;}
+.barra span{display:block;height:100%;border-radius:5px;min-width:0;}
+.legenda td{padding:6px;}
+.legenda .marca{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px;}
+/* produtos salvos */
+#listaProdutos td{vertical-align:middle;}
+#listaProdutos .acoes{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;}
+#listaProdutos tr.atual td{background:rgba(45,212,191,.07);}
+.estado-edicao{font-size:12.5px;color:var(--muted);margin-bottom:10px;}
+.estado-edicao b{color:var(--text);}
+.alterado{color:var(--accent2);}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw;}
+#toast.visivel{opacity:1;}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+@media (max-width:600px){
+body{padding:10px;}
+.card{padding:12px;}
+.top-actions{justify-content:flex-start;}
+.highlight .value{font-size:22px;}
+}
+@media print{
+:root{--bg:#fff;--panel:#fff;--panel2:#fff;--text:#000;--muted:#444;--border:#bbb;--accent:#0f766e;}
+body{padding:0;font-size:12px;}
+.no-print,.col-acao,details.card,#toast{display:none!important;}
+input:focus,select:focus{outline:none;}
+.card{border:none;padding:0;margin-bottom:14px;break-inside:avoid;}
+input,select{border:none;background:transparent;padding:2px 0;-webkit-appearance:none;appearance:none;color:#000;}
+td input,td select{min-width:0;}
+.table-wrap{overflow:visible;}
+#tabelaMateriais,#tabelaMaoObra,#tabelaAdicionais{min-width:0;}
+.summary-item{border:1px solid #bbb;}
+.barra span{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.legenda .marca{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
 </style>
 </head>
 <body>
 <div class="container">
 <h1>Precificador Universal</h1>
-<div class="sub">Calcule o preco de venda de qualquer produto ou servico.</div>
+<div class="sub">Calcule o preço de venda de qualquer produto ou serviço.</div>
+
 <div class="top-actions no-print">
-<button class="btn-secondary" onclick="salvarLocal()">Salvar</button>
-<button class="btn-secondary" onclick="carregarLocal()">Carregar</button>
-<button class="btn-secondary" onclick="exportarCSV()">Exportar CSV</button>
-<button class="btn-secondary" onclick="window.print()">Imprimir</button>
-<button class="btn-danger" onclick="limparTudo()">Limpar tudo</button>
+<button class="btn-secondary" id="btNovo">Novo produto</button>
+<button class="btn-primary" id="btSalvar">Salvar</button>
+<button class="btn-secondary" id="btExportarCSV">Exportar CSV</button>
+<button class="btn-secondary" id="btExportarJSON">Backup (JSON)</button>
+<button class="btn-secondary" id="btImportarJSON">Importar backup</button>
+<input type="file" id="arquivoImportar" accept=".json,application/json" hidden>
+<button class="btn-secondary" id="btImprimir">Imprimir / PDF</button>
 </div>
+
 <div class="card no-print">
-<h2 style="margin-top:0;">Como usar</h2>
+<h2>Meus produtos</h2>
+<div class="estado-edicao" id="estadoEdicao"></div>
+<div class="table-wrap">
+<table id="listaProdutos">
+<thead><tr><th>Produto</th><th>Atualizado em</th><th class="num">Preço unitário</th><th></th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="dica" id="listaVazia">Nenhum produto salvo ainda. Preencha os dados abaixo e clique em <b>Salvar</b>.</div>
+</div>
+
+<details class="card no-print" id="cardAjuda">
+<summary>Como usar e exemplos</summary>
 <div class="help-box">
-<b>1. Materiais:</b> informe preco da embalagem, quantidade na embalagem, quantidade usada e unidades.<br>
-<b>2. Mao de obra:</b> informe funcao, quantidade e valor por unidade.<br>
+<b>1. Materiais:</b> informe o preço da embalagem, quanto vem nela e quanto você usa. As unidades são convertidas automaticamente (ex.: compra em kg, usa em g).<br>
+<b>2. Mão de obra:</b> função, quantidade (horas, dias…) e valor por unidade. Não sabe quanto vale sua hora? Use a <b>Calculadora de valor-hora</b>.<br>
 <b>3. Custos adicionais:</b> embalagem, frete, taxas, etc.<br>
-<b>4. Parametros:</b> encargos, overhead, impostos, margem, comissao, financeiro.<br>
-<b>5.</b> O preco de venda aparece automaticamente no resumo.
+<b>4. Parâmetros:</b> encargos, custos indiretos, impostos, margem, comissão e financeiro.<br>
+<b>5.</b> O preço de venda e a composição dele aparecem no resumo, atualizados enquanto você digita.
 </div>
 <div class="examples-bar">
 <span class="tag">Carregar exemplo:</span>
-<button class="btn-example" onclick="carregarExemplo('construcao')">Construcao civil</button>
-<button class="btn-example" onclick="carregarExemplo('confeitaria')">Confeitaria</button>
-<button class="btn-example" onclick="carregarExemplo('costura')">Costura</button>
-<button class="btn-example" onclick="carregarExemplo('servico')">Servico</button>
-<span id="statusExemplo"></span>
+<button class="btn-example" data-exemplo="construcao">Construção civil</button>
+<button class="btn-example" data-exemplo="confeitaria">Confeitaria</button>
+<button class="btn-example" data-exemplo="costura">Costura</button>
+<button class="btn-example" data-exemplo="servico">Serviço</button>
 </div>
-</div>
-<div class="card">
-<h2 style="margin-top:0;">1. Dados do Produto</h2>
-<div class="row">
-<div class="col"><label>Nome do produto</label><input id="produtoNome"></div>
-<div class="col" style="max-width:200px;"><label>Quantidade produzida</label><input id="produtoQtd" type="number" value="1" step="any"></div>
-<div class="col" style="max-width:160px;"><label>Unidade</label><input id="produtoUnidade" placeholder="un, kg, hora"></div>
-</div>
-</div>
-<div class="card">
-<h2 style="margin-top:0;">2. Materiais</h2>
+</details>
+
+<details class="card no-print" id="cardValorHora">
+<summary>Calculadora de valor-hora</summary>
 <div class="help-box">
-<b>Qtd. usada:</b> quanto voce gasta para 1 produto. <b>Unidade de uso:</b> medida em que usa.<br>
-<b>Custo por:</b> preco total da embalagem. <b>Qtd. na embalagem:</b> unidades na embalagem (1 se avulso).<br>
-<b>Preco pago por:</b> unidade da embalagem.<br>
-<b>Calculo:</b> custo real = preco embalagem / qtd embalagem; consumo = qtd usada (convertida) x custo real.
+Descubra quanto cobrar pela sua hora a partir de quanto você quer ganhar por mês.
+<b>Atenção:</b> se incluir aqui os custos fixos (aluguel, luz, internet, DAS…), não os conte de novo em “Custos indiretos”.
 </div>
-<table id="tabelaMateriais">
-<thead><tr><th>Descricao</th><th>Qtd. usada</th><th>Unid. uso</th><th>Custo por R$</th><th>Qtd. embalagem</th><th>Preco pago por</th><th>Perda %</th><th class="num">Custo total</th><th></th></tr></thead>
-<tbody></tbody>
-<tfoot><tr><td colspan="7">Subtotal</td><td class="num" id="totalMateriais">R$ 0,00</td><td></td></tr></tfoot>
-</table>
-<div class="actions-bar no-print"><button class="btn-primary btn-small" onclick="addMaterial()">+ Material</button></div>
-</div>
-<div class="card">
-<h2 style="margin-top:0;">3. Mao de Obra</h2>
-<table id="tabelaMaoObra">
-<thead><tr><th>Funcao</th><th>Qtd.</th><th>Unidade</th><th>Valor/unid. R$</th><th class="num">Custo total</th><th></th></tr></thead>
-<tbody></tbody>
-<tfoot><tr><td colspan="4">Subtotal</td><td class="num" id="totalMaoObra">R$ 0,00</td><td></td></tr></tfoot>
-</table>
-<div class="actions-bar no-print"><button class="btn-primary btn-small" onclick="addMaoObra()">+ Mao de obra</button></div>
-</div>
-<div class="card">
-<h2 style="margin-top:0;">4. Custos Adicionais</h2>
-<table id="tabelaAdicionais">
-<thead><tr><th>Descricao</th><th>Qtd.</th><th>Valor/unid. R$</th><th class="num">Custo total</th><th></th></tr></thead>
-<tbody></tbody>
-<tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="totalAdicionais">R$ 0,00</td><td></td></tr></tfoot>
-</table>
-<div class="actions-bar no-print"><button class="btn-primary btn-small" onclick="addAdicional()">+ Item</button></div>
-</div>
-<div class="card">
-<h2 style="margin-top:0;">5. Parametros</h2>
 <div class="row">
-<div class="col"><label>Encargos MO %</label><input id="pEncargos" type="number" value="0" step="0.01"></div>
-<div class="col"><label>Overhead %</label><input id="pBDI" type="number" value="10" step="0.01"></div>
-<div class="col"><label>Impostos %</label><input id="pImpostos" type="number" value="6" step="0.01"></div>
-<div class="col"><label>Margem %</label><input id="pMargem" type="number" value="20" step="0.01"></div>
-<div class="col"><label>Comissao %</label><input id="pComissao" type="number" value="0" step="0.01"></div>
-<div class="col"><label>Financeiro %</label><input id="pFinanceiro" type="number" value="0" step="0.01"></div>
+<div class="col"><label for="vhRetirada">Quanto quer ganhar por mês (R$)</label><input id="vhRetirada" type="number" step="any" min="0" inputmode="decimal" value="3000"></div>
+<div class="col"><label for="vhFixos">Custos fixos mensais (R$)</label><input id="vhFixos" type="number" step="any" min="0" inputmode="decimal" value="500"></div>
+<div class="col"><label for="vhHorasDia">Horas de trabalho por dia</label><input id="vhHorasDia" type="number" step="any" min="0" inputmode="decimal" value="8"></div>
+<div class="col"><label for="vhDias">Dias trabalhados por mês</label><input id="vhDias" type="number" step="any" min="0" inputmode="decimal" value="22"></div>
+<div class="col"><label for="vhProdutivo">Tempo produtivo %</label><input id="vhProdutivo" type="number" step="any" min="1" max="100" inputmode="decimal" value="80"></div>
 </div>
-<div class="warn" id="avisoMarkup"></div>
+<div class="dica">Tempo produtivo: parte das horas realmente gasta produzindo (o resto vai em atendimento, compras, deslocamento, administração).</div>
+<div class="row" style="align-items:center;margin-top:12px;">
+<div class="col">Sua hora deve valer: <span class="resultado-destaque" id="vhResultado">—</span>
+<div class="dica" id="vhDetalhe"></div></div>
+<div><button class="btn-primary btn-small" id="btUsarValorHora">Adicionar à mão de obra</button></div>
 </div>
+</details>
+
+<div id="editor">
 <div class="card">
-<h2 style="margin-top:0;">Resumo</h2>
+<h2>1. Dados do produto</h2>
+<div class="row">
+<div class="col"><label for="produtoNome">Nome do produto</label><input id="produtoNome" placeholder="Ex.: Bolo de chocolate 1 kg"></div>
+<div class="col" style="max-width:200px;"><label for="produtoQtd">Quantidade produzida</label><input id="produtoQtd" type="number" value="1" step="any" min="0" inputmode="decimal"></div>
+<div class="col" style="max-width:160px;"><label for="produtoUnidade">Unidade</label><input id="produtoUnidade" placeholder="un, kg, hora"></div>
+</div>
+<div class="dica">Os custos abaixo são do lote inteiro. Se a receita rende 20 unidades, informe 20 aqui para ver o preço de cada uma.</div>
+</div>
+
+<div class="card">
+<h2>2. Materiais</h2>
+<div class="help-box no-print">
+<b>Qtd. usada / Unid. uso:</b> quanto você gasta no lote (ex.: 300 g).<br>
+<b>Preço embalagem / Qtd. embalagem / Unid. embalagem:</b> como você compra (ex.: R$ 5,50 por 1 kg; R$ 9,60 por 12 un).<br>
+<b>Cálculo:</b> custo = qtd. usada (convertida) × preço da embalagem ÷ qtd. na embalagem × (1 + perda%).
+Unidades de grupos diferentes (ex.: un × kg) não podem ser convertidas e são sinalizadas.
+</div>
+<div class="table-wrap">
+<table id="tabelaMateriais">
+<thead><tr><th>Descrição</th><th>Qtd. usada</th><th>Unid. uso</th><th>Preço embalagem R$</th><th>Qtd. embalagem</th><th>Unid. embalagem</th><th>Perda %</th><th class="num">Custo total</th><th class="col-acao"><span class="sr-only">Ações</span></th></tr></thead>
+<tbody></tbody>
+<tfoot><tr><td colspan="7">Subtotal</td><td class="num" id="totalMateriais">R$ 0,00</td><td class="col-acao"></td></tr></tfoot>
+</table>
+</div>
+<div class="actions-bar no-print"><button class="btn-primary btn-small" data-add="materiais">+ Material</button></div>
+</div>
+
+<div class="card">
+<h2>3. Mão de obra</h2>
+<div class="table-wrap">
+<table id="tabelaMaoObra">
+<thead><tr><th>Função</th><th>Qtd.</th><th>Unidade</th><th>Valor/unid. R$</th><th class="num">Custo total</th><th class="col-acao"><span class="sr-only">Ações</span></th></tr></thead>
+<tbody></tbody>
+<tfoot><tr><td colspan="4">Subtotal</td><td class="num" id="totalMaoObra">R$ 0,00</td><td class="col-acao"></td></tr></tfoot>
+</table>
+</div>
+<datalist id="unidadesMO"><option value="h"><option value="min"><option value="dia"><option value="mês"><option value="un"><option value="m²"><option value="serviço"></datalist>
+<div class="actions-bar no-print"><button class="btn-primary btn-small" data-add="maoObra">+ Mão de obra</button></div>
+</div>
+
+<div class="card">
+<h2>4. Custos adicionais</h2>
+<div class="table-wrap">
+<table id="tabelaAdicionais">
+<thead><tr><th>Descrição</th><th>Qtd.</th><th>Valor/unid. R$</th><th class="num">Custo total</th><th class="col-acao"><span class="sr-only">Ações</span></th></tr></thead>
+<tbody></tbody>
+<tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="totalAdicionais">R$ 0,00</td><td class="col-acao"></td></tr></tfoot>
+</table>
+</div>
+<div class="actions-bar no-print"><button class="btn-primary btn-small" data-add="adicionais">+ Item</button></div>
+</div>
+
+<div class="card">
+<h2>5. Parâmetros</h2>
+<div class="row" style="margin-bottom:12px;">
+<div class="col" style="min-width:260px;"><label for="regime">Regime tributário (preenche “Impostos”)</label><select id="regime"></select></div>
+<div class="col" style="min-width:220px;"><label for="arredondamento">Arredondar preço unitário</label>
+<select id="arredondamento">
+<option value="">Não arredondar</option>
+<option value="0.10">Para cima, múltiplo de R$ 0,10</option>
+<option value="0.50">Para cima, múltiplo de R$ 0,50</option>
+<option value="1">Para cima, real inteiro</option>
+<option value="0.90">Terminar em ,90</option>
+<option value="0.99">Terminar em ,99</option>
+</select></div>
+</div>
+<div class="row">
+<div class="col"><label for="pEncargos">Encargos sobre MO %</label><input id="pEncargos" type="number" value="0" step="any" inputmode="decimal"></div>
+<div class="col"><label for="pBDI">Custos indiretos (overhead) %</label><input id="pBDI" type="number" value="10" step="any" inputmode="decimal"></div>
+<div class="col"><label for="pImpostos">Impostos %</label><input id="pImpostos" type="number" value="6" step="any" inputmode="decimal"></div>
+<div class="col"><label for="pMargem">Margem de lucro %</label><input id="pMargem" type="number" value="20" step="any" inputmode="decimal"></div>
+<div class="col"><label for="pComissao">Comissão %</label><input id="pComissao" type="number" value="0" step="any" inputmode="decimal"></div>
+<div class="col"><label for="pFinanceiro">Financeiro / cartão %</label><input id="pFinanceiro" type="number" value="0" step="any" inputmode="decimal"></div>
+</div>
+<div class="dica" id="dicaRegime"></div>
+<div class="dica">Impostos, margem, comissão e financeiro são percentuais <b>sobre o preço de venda</b>. Encargos incidem sobre a mão de obra; custos indiretos, sobre o custo direto.</div>
+</div>
+
+<div class="card">
+<h2>Resumo</h2>
 <div class="summary-grid">
 <div class="summary-item"><div class="label">Materiais</div><div class="value" id="rMateriais">R$ 0,00</div></div>
-<div class="summary-item"><div class="label">Mao de obra + encargos</div><div class="value" id="rMaoObra">R$ 0,00</div></div>
+<div class="summary-item"><div class="label">Mão de obra + encargos</div><div class="value" id="rMaoObra">R$ 0,00</div></div>
 <div class="summary-item"><div class="label">Adicionais</div><div class="value" id="rAdicionais">R$ 0,00</div></div>
 <div class="summary-item"><div class="label">Custo direto</div><div class="value" id="rCustoDireto">R$ 0,00</div></div>
-<div class="summary-item"><div class="label">Overhead</div><div class="value" id="rBDI">R$ 0,00</div></div>
+<div class="summary-item"><div class="label">Custos indiretos</div><div class="value" id="rBDI">R$ 0,00</div></div>
 <div class="summary-item"><div class="label">Custo total</div><div class="value" id="rCustoTotal">R$ 0,00</div></div>
-<div class="summary-item"><div class="label">Custo unitario</div><div class="value" id="rCustoUnit">R$ 0,00</div></div>
-<div class="summary-item highlight"><div class="label">Preco de venda total</div><div class="value" id="rPrecoVenda">R$ 0,00</div></div>
-<div class="summary-item highlight"><div class="label">Preco unitario</div><div class="value" id="rPrecoUnit">R$ 0,00</div></div>
-<div class="summary-item"><div class="label">Markup</div><div class="value" id="rMarkup">0,00x</div></div>
+<div class="summary-item"><div class="label">Custo unitário</div><div class="value" id="rCustoUnit">R$ 0,00</div></div>
+<div class="summary-item"><div class="label">Preço mínimo unitário (lucro zero)</div><div class="value" id="rPrecoMin">R$ 0,00</div></div>
+<div class="summary-item highlight"><div class="label">Preço de venda total</div><div class="value" id="rPrecoVenda">R$ 0,00</div></div>
+<div class="summary-item highlight"><div class="label">Preço unitário</div><div class="value" id="rPrecoUnit">R$ 0,00</div><div class="nota" id="rArredNota"></div></div>
+<div class="summary-item"><div class="label">Markup</div><div class="value" id="rMarkup">0,00×</div></div>
+</div>
+<div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+
+<h3>Para onde vai o dinheiro da venda</h3>
+<div class="barra" id="barraComposicao" role="img"></div>
+<table class="legenda" id="legendaComposicao">
+<thead><tr><th>Parte</th><th class="num">Valor total</th><th class="num">Por unidade</th><th class="num">% do preço</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<div class="card no-print">
+<h2>Simulador: preço de mercado</h2>
+<div class="dica" style="margin:0 0 10px 0;">Já sabe por quanto o produto é vendido por aí? Veja quanto você lucraria cobrando esse preço, com os mesmos custos e percentuais.</div>
+<div class="row" style="align-items:flex-end;">
+<div class="col" style="max-width:240px;"><label for="precoMercado">Preço unitário praticado (R$)</label><input id="precoMercado" type="number" step="any" min="0" inputmode="decimal" placeholder="Ex.: 49,90"></div>
+<div class="col" id="simResultado" style="min-width:260px;font-size:14px;line-height:1.6;"></div>
 </div>
 </div>
-<footer>Precificador Universal - dados salvos localmente no navegador.</footer>
 </div>
+
+<footer>Precificador Universal: os dados ficam salvos apenas neste navegador. Faça backup em JSON para levar a outro dispositivo.</footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
 <script>
-var NL=String.fromCharCode(10);
-function fmt(v){return 'R$ '+(isFinite(v)?v:0).toFixed(2).replace('.',',');}
-function num(v){var n=parseFloat(v);return isFinite(n)?n:0;}
-var CONV={mg:0.001,g:1,kg:1000,ton:1000000,ml:1,l:1000,m3:1000000};
-var MASSA=['mg','g','kg','ton'];
-var VOLUME=['ml','l','m3'];
-var UNIDADES=['mg','g','kg','ton','ml','l','m3','m','m2','un','folha','cx','pct'];
-function selectUnidade(valor){
-var o='';
-for(var i=0;i<UNIDADES.length;i++){var u=UNIDADES[i];o+='<option value="'+u+'"'+(valor===u?' selected':'')+'>'+u+'</option>';}
-return '<select onchange="calcular()">'+o+'</select>';
-}
-function fator(a,b){
-a=(a||'').toLowerCase();b=(b||'').toLowerCase();
-if(a===b)return 1;
-if(MASSA.indexOf(a)>=0&&MASSA.indexOf(b)>=0)return CONV[a]/CONV[b];
-if(VOLUME.indexOf(a)>=0&&VOLUME.indexOf(b)>=0)return CONV[a]/CONV[b];
+'use strict';
+var $ = function(id){return document.getElementById(id);};
+var BRL = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+var DEC2 = new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function fmt(v){return isFinite(v)?BRL.format(v):'—';}
+function fmtPct(v){return isFinite(v)?DEC2.format(v*100)+'%':'—';}
+function num(v){if(typeof v==='string')v=v.replace(',','.');var n=parseFloat(v);return isFinite(n)?n:0;}
+
+/* ---------- Unidades ---------- */
+var GRUPOS={
+massa:{mg:0.001,g:1,kg:1000,ton:1e6},
+volume:{ml:1,l:1000,m3:1e6},
+comprimento:{mm:0.001,cm:0.01,m:1},
+area:{cm2:0.0001,m2:1},
+contagem:{un:1,dz:12,cento:100}
+};
+var AVULSAS=['folha','cx','pct','rolo'];
+var ROTULO={ton:'t',ml:'mL',l:'L',m3:'m³',cm2:'cm²',m2:'m²',dz:'dúzia'};
+var NOME_GRUPO={massa:'Massa',volume:'Volume',comprimento:'Comprimento',area:'Área',contagem:'Contagem'};
+function rot(u){return ROTULO[u]||u;}
+function grupoDe(u){for(var g in GRUPOS){if(Object.prototype.hasOwnProperty.call(GRUPOS[g],u))return g;}return null;}
+function fator(uso,compra){
+if(uso===compra)return 1;
+var g=grupoDe(uso);
+if(g&&g===grupoDe(compra))return GRUPOS[g][uso]/GRUPOS[g][compra];
 return null;
 }
-function removeLinha(id){document.getElementById(id).parentNode.parentNode.remove();calcular();}
-var matId=0,moId=0,adId=0;
-function addMaterial(desc,qtd,uu,cu,qe,uc,perda){
-matId++;
-desc=desc||'';qtd=qtd||'';uu=uu||'kg';cu=cu||'';qe=qe||1;uc=uc||'kg';perda=perda||0;
-var tr=document.createElement('tr');tr.id='mat-'+matId;
-var h='<td><input value="'+desc+'" onchange="calcular()"></td>';
-h+='<td><input type="number" step="any" value="'+qtd+'" onchange="calcular()"></td>';
-h+='<td>'+selectUnidade(uu)+'</td>';
-h+='<td><input type="number" step="any" value="'+cu+'" onchange="calcular()"></td>';
-h+='<td><input type="number" step="any" value="'+qe+'" min="0.0001" onchange="calcular()"></td>';
-h+='<td>'+selectUnidade(uc)+'</td>';
-h+='<td><input type="number" step="any" value="'+perda+'" onchange="calcular()"></td>';
-h+='<td class="num" id="matT'+matId+'">R$ 0,00</td>';
-h+='<td><button class="btn-danger btn-small" onclick="removeLinha(\'mat-'+matId+'\')">x</button></td>';
-tr.innerHTML=h;
-document.querySelector('#tabelaMateriais tbody').appendChild(tr);
-calcular();
+function selectUnidade(valor,rotulo){
+var s=document.createElement('select');
+s.setAttribute('aria-label',rotulo);
+var conhecida=false;
+for(var g in GRUPOS){
+var og=document.createElement('optgroup');og.label=NOME_GRUPO[g];
+for(var u in GRUPOS[g]){og.appendChild(new Option(rot(u),u));if(u===valor)conhecida=true;}
+s.appendChild(og);
 }
-function addMaoObra(desc,qtd,unid,valor){
-moId++;
-desc=desc||'';qtd=qtd||'';unid=unid||'h';valor=valor||'';
-var tr=document.createElement('tr');tr.id='mo-'+moId;
-var h='<td><input value="'+desc+'" onchange="calcular()"></td>';
-h+='<td><input type="number" step="any" value="'+qtd+'" onchange="calcular()"></td>';
-h+='<td><input value="'+unid+'" onchange="calcular()"></td>';
-h+='<td><input type="number" step="any" value="'+valor+'" onchange="calcular()"></td>';
-h+='<td class="num" id="moT'+moId+'">R$ 0,00</td>';
-h+='<td><button class="btn-danger btn-small" onclick="removeLinha(\'mo-'+moId+'\')">x</button></td>';
-tr.innerHTML=h;
-document.querySelector('#tabelaMaoObra tbody').appendChild(tr);
-calcular();
+var og2=document.createElement('optgroup');og2.label='Outras (sem conversão)';
+AVULSAS.forEach(function(u){og2.appendChild(new Option(rot(u),u));if(u===valor)conhecida=true;});
+if(valor&&!conhecida)og2.appendChild(new Option(valor,valor));
+s.appendChild(og2);
+s.value=valor||'kg';
+return s;
 }
-function addAdicional(desc,qtd,valor){
-adId++;
-desc=desc||'';qtd=qtd||'';valor=valor||'';
-var tr=document.createElement('tr');tr.id='ad-'+adId;
-var h='<td><input value="'+desc+'" onchange="calcular()"></td>';
-h+='<td><input type="number" step="any" value="'+qtd+'" onchange="calcular()"></td>';
-h+='<td><input type="number" step="any" value="'+valor+'" onchange="calcular()"></td>';
-h+='<td class="num" id="adT'+adId+'">R$ 0,00</td>';
-h+='<td><button class="btn-danger btn-small" onclick="removeLinha(\'ad-'+adId+'\')">x</button></td>';
-tr.innerHTML=h;
-document.querySelector('#tabelaAdicionais tbody').appendChild(tr);
-calcular();
+
+/* ---------- Tabelas ---------- */
+var TABELAS={
+materiais:{tbody:'#tabelaMateriais tbody',campos:[
+{f:'desc',tipo:'text',rot:'Descrição do material',ph:'Ex.: Farinha de trigo'},
+{f:'qtd',tipo:'number',rot:'Quantidade usada',min:0},
+{f:'unidUso',tipo:'unidade',rot:'Unidade de uso',def:'kg'},
+{f:'custoUnid',tipo:'number',rot:'Preço da embalagem em reais',min:0},
+{f:'qtdEmbalagem',tipo:'number',rot:'Quantidade na embalagem',def:1,min:0},
+{f:'unidCompra',tipo:'unidade',rot:'Unidade da embalagem',def:'kg'},
+{f:'perda',tipo:'number',rot:'Perda em porcentagem',def:0,min:0}]},
+maoObra:{tbody:'#tabelaMaoObra tbody',campos:[
+{f:'desc',tipo:'text',rot:'Função',ph:'Ex.: Confeiteiro(a)'},
+{f:'qtd',tipo:'number',rot:'Quantidade',min:0},
+{f:'unid',tipo:'text',rot:'Unidade',def:'h',list:'unidadesMO'},
+{f:'valorUnid',tipo:'number',rot:'Valor por unidade em reais',min:0}]},
+adicionais:{tbody:'#tabelaAdicionais tbody',campos:[
+{f:'desc',tipo:'text',rot:'Descrição do custo adicional',ph:'Ex.: Frete'},
+{f:'qtd',tipo:'number',rot:'Quantidade',min:0},
+{f:'valorUnid',tipo:'number',rot:'Valor por unidade em reais',min:0}]}
+};
+var NOME_TABELA={materiais:'Materiais',maoObra:'Mão de obra',adicionais:'Adicionais'};
+
+function addLinha(tipo,dados,silencioso){
+var cfg=TABELAS[tipo];dados=dados||{};
+var tr=document.createElement('tr');
+cfg.campos.forEach(function(c){
+var td=document.createElement('td');
+var v=(dados[c.f]!==undefined&&dados[c.f]!==null&&dados[c.f]!=='')?dados[c.f]:(c.def!==undefined?c.def:'');
+var el;
+if(c.tipo==='unidade'){el=selectUnidade(String(v),c.rot);}
+else{
+el=document.createElement('input');
+el.type=c.tipo;
+if(c.tipo==='number'){el.step='any';el.inputMode='decimal';}
+if(c.min!==undefined)el.min=c.min;
+if(c.ph)el.placeholder=c.ph;
+if(c.list)el.setAttribute('list',c.list);
+el.setAttribute('aria-label',c.rot);
+el.value=String(v);
 }
+el.dataset.f=c.f;
+td.appendChild(el);tr.appendChild(td);
+});
+var tdT=document.createElement('td');tdT.className='num total';tr.appendChild(tdT);
+var tdB=document.createElement('td');tdB.className='col-acao';
+var b=document.createElement('button');b.className='btn-danger btn-small';b.type='button';b.textContent='×';
+b.setAttribute('aria-label','Remover linha');b.title='Remover linha';
+b.addEventListener('click',function(){tr.remove();aoAlterar();});
+tdB.appendChild(b);tr.appendChild(tdB);
+document.querySelector(cfg.tbody).appendChild(tr);
+if(!silencioso){aoAlterar();var p=tr.querySelector('input');if(p)p.focus();}
+return tr;
+}
+function linhas(tipo){return Array.prototype.slice.call(document.querySelectorAll(TABELAS[tipo].tbody+' tr'));}
+function lerLinha(tr){var o={};tr.querySelectorAll('[data-f]').forEach(function(el){o[el.dataset.f]=el.value;});return o;}
+function lerTabela(tipo){return linhas(tipo).map(lerLinha);}
+function limparTabelas(){for(var t in TABELAS)document.querySelector(TABELAS[t].tbody).innerHTML='';}
+
+/* ---------- Regimes tributários ---------- */
+var DICA_SIMPLES='Alíquota inicial (1ª faixa, receita até R$ 180 mil/ano). Acima disso a alíquota efetiva aumenta: confirme com seu contador.';
+var REGIMES=[
+{id:'personalizado',nome:'Personalizado (digitar)',aliq:null,dica:''},
+{id:'mei',nome:'MEI',aliq:0,dica:'No MEI o imposto é o DAS, um valor fixo mensal, e não um % da venda. Inclua o DAS nos custos fixos (custos indiretos ou calculadora de valor-hora).'},
+{id:'simples1',nome:'Simples Nacional: Anexo I (comércio)',aliq:4,dica:DICA_SIMPLES},
+{id:'simples2',nome:'Simples Nacional: Anexo II (indústria)',aliq:4.5,dica:DICA_SIMPLES},
+{id:'simples3',nome:'Simples Nacional: Anexo III (serviços)',aliq:6,dica:DICA_SIMPLES},
+{id:'simples4',nome:'Simples Nacional: Anexo IV (serviços)',aliq:4.5,dica:DICA_SIMPLES+' No Anexo IV o INSS patronal (CPP) é pago à parte: inclua-o nos encargos.'},
+{id:'simples5',nome:'Simples Nacional: Anexo V (serviços)',aliq:15.5,dica:DICA_SIMPLES},
+{id:'presumidoServ',nome:'Lucro Presumido: serviços (com ISS 5%)',aliq:16.33,dica:'PIS 0,65% + COFINS 3% + IRPJ 4,8% + CSLL 2,88% + ISS 5%. O ISS varia de 2% a 5% conforme o município.'},
+{id:'presumidoCom',nome:'Lucro Presumido: comércio (sem ICMS)',aliq:5.93,dica:'PIS 0,65% + COFINS 3% + IRPJ 1,2% + CSLL 1,08%. Some a alíquota efetiva de ICMS do seu estado/produto.'}
+];
+function regimePorId(id){for(var i=0;i<REGIMES.length;i++)if(REGIMES[i].id===id)return REGIMES[i];return REGIMES[0];}
+REGIMES.forEach(function(r){$('regime').appendChild(new Option(r.nome,r.id));});
+function aplicarRegime(){
+var r=regimePorId($('regime').value);
+if(r.aliq!==null)$('pImpostos').value=r.aliq;
+$('dicaRegime').textContent=r.dica;
+}
+
+/* ---------- Arredondamento ---------- */
+function arredondar(v,modo){
+if(!isFinite(v))return v;
+v=Math.round(v*100)/100;
+var c=function(x){return Math.ceil(x-1e-9);};
+switch(modo){
+case '0.10':return c(v*10)/10;
+case '0.50':return c(v*2)/2;
+case '1':return c(v);
+case '0.90':return Math.max(c(v-0.9),0)+0.9;
+case '0.99':return Math.max(c(v-0.99),0)+0.99;
+default:return Math.round(v*100)/100;
+}
+}
+
+/* ---------- Cálculo ---------- */
+var PARTES=[
+{id:'custo',nome:'Custo total',cor:'var(--s-custo)'},
+{id:'impostos',nome:'Impostos',cor:'var(--s-impostos)'},
+{id:'financeiro',nome:'Financeiro / cartão',cor:'var(--s-financeiro)'},
+{id:'comissao',nome:'Comissão',cor:'var(--s-comissao)'},
+{id:'lucro',nome:'Lucro',cor:'var(--s-lucro)'}
+];
+var ultimo=null;
+
+function marcarLinha(tr,custo,erro){
+var cel=tr.querySelector('.total');
+tr.classList.toggle('linha-erro',!!erro);
+tr.dataset.custo=erro?0:custo;
+if(erro){cel.innerHTML='';var s=document.createElement('span');s.className='erro-txt';s.textContent='⚠ '+erro;cel.appendChild(s);}
+else cel.textContent=fmt(custo);
+}
+
 function calcular(){
+var avisos=[];
 var totalMat=0;
-var linhas=document.querySelectorAll('#tabelaMateriais tbody tr');
-for(var i=0;i<linhas.length;i++){
-var tr=linhas[i];
-var inp=tr.querySelectorAll('input');
-var sel=tr.querySelectorAll('select');
-var qtd=num(inp[1].value);
-var uu=sel[0].value;
-var ce=num(inp[2].value);
-var qe=Math.max(num(inp[3].value),0.0000001);
-var uc=sel[1].value;
-var perda=num(inp[4].value);
-var f=fator(uu,uc);
-var cru=ce/qe;
-var ct;
-if(f===null){ct=qtd*cru;}else{ct=qtd*f*cru;}
-ct=ct*(1+perda/100);
-var idn=tr.id.split('-')[1];
-document.getElementById('matT'+idn).textContent=fmt(ct);
+linhas('materiais').forEach(function(tr){
+var d=lerLinha(tr);
+var qtd=num(d.qtd),preco=num(d.custoUnid),qe=num(d.qtdEmbalagem),perda=num(d.perda);
+var f=fator(d.unidUso,d.unidCompra);
+var erro='',ct=0;
+if(qtd<0||preco<0||qe<0||perda<0)erro='Valores negativos não são permitidos';
+else if(f===null)erro='Unidades incompatíveis ('+rot(d.unidUso)+' × '+rot(d.unidCompra)+')';
+else if(qe===0&&(preco>0||qtd>0))erro='Informe a qtd. na embalagem';
+else if(qe>0)ct=qtd*f*(preco/qe)*(1+perda/100);
+if(erro)avisos.push('Materiais: '+(d.desc||'linha sem descrição')+': '+erro+'. Esta linha não entrou no custo.');
+marcarLinha(tr,ct,erro);
 totalMat+=ct;
+});
+$('totalMateriais').textContent=fmt(totalMat);
+
+function somaSimples(tipo){
+var total=0;
+linhas(tipo).forEach(function(tr){
+var d=lerLinha(tr);var q=num(d.qtd),v=num(d.valorUnid);var erro='';var ct=0;
+if(q<0||v<0)erro='Valores negativos não são permitidos';else ct=q*v;
+if(erro)avisos.push(NOME_TABELA[tipo]+': '+(d.desc||'linha sem descrição')+': '+erro+'.');
+marcarLinha(tr,ct,erro);total+=ct;
+});
+return total;
 }
-document.getElementById('totalMateriais').textContent=fmt(totalMat);
-var totalMO=0;
-var linhasMO=document.querySelectorAll('#tabelaMaoObra tbody tr');
-for(var j=0;j<linhasMO.length;j++){
-var tr2=linhasMO[j];
-var inp2=tr2.querySelectorAll('input');
-var ct2=num(inp2[1].value)*num(inp2[3].value);
-var idn2=tr2.id.split('-')[1];
-document.getElementById('moT'+idn2).textContent=fmt(ct2);
-totalMO+=ct2;
-}
-document.getElementById('totalMaoObra').textContent=fmt(totalMO);
-var totalAd=0;
-var linhasAd=document.querySelectorAll('#tabelaAdicionais tbody tr');
-for(var k=0;k<linhasAd.length;k++){
-var tr3=linhasAd[k];
-var inp3=tr3.querySelectorAll('input');
-var ct3=num(inp3[1].value)*num(inp3[2].value);
-var idn3=tr3.id.split('-')[1];
-document.getElementById('adT'+idn3).textContent=fmt(ct3);
-totalAd+=ct3;
-}
-document.getElementById('totalAdicionais').textContent=fmt(totalAd);
-var pe=num(document.getElementById('pEncargos').value)/100;
-var pb=num(document.getElementById('pBDI').value)/100;
-var pi=num(document.getElementById('pImpostos').value)/100;
-var pm=num(document.getElementById('pMargem').value)/100;
-var pc=num(document.getElementById('pComissao').value)/100;
-var pf=num(document.getElementById('pFinanceiro').value)/100;
+var totalMO=somaSimples('maoObra');
+$('totalMaoObra').textContent=fmt(totalMO);
+var totalAd=somaSimples('adicionais');
+$('totalAdicionais').textContent=fmt(totalAd);
+
+var pe=num($('pEncargos').value)/100,pb=num($('pBDI').value)/100,pi=num($('pImpostos').value)/100,
+pm=num($('pMargem').value)/100,pc=num($('pComissao').value)/100,pf=num($('pFinanceiro').value)/100;
 var moEnc=totalMO*(1+pe);
 var cd=totalMat+moEnc+totalAd;
-var bdi=cd*pb;
-var ctp=cd+bdi;
-var soma=pi+pm+pc+pf;
-var av=document.getElementById('avisoMarkup');
-var pv;
-if(soma>=1){av.textContent='Atencao: soma de impostos+margem+comissao+financeiro maior ou igual a 100%.';pv=NaN;}else{av.textContent='';pv=ctp/(1-soma);}
-var qp=Math.max(num(document.getElementById('produtoQtd').value),0.0000001);
-var cu2=ctp/qp;
-var pu=pv/qp;
-var mk=ctp>0?pv/ctp:0;
-document.getElementById('rMateriais').textContent=fmt(totalMat);
-document.getElementById('rMaoObra').textContent=fmt(moEnc);
-document.getElementById('rAdicionais').textContent=fmt(totalAd);
-document.getElementById('rCustoDireto').textContent=fmt(cd);
-document.getElementById('rBDI').textContent=fmt(bdi);
-document.getElementById('rCustoTotal').textContent=fmt(ctp);
-document.getElementById('rCustoUnit').textContent=fmt(cu2);
-document.getElementById('rPrecoVenda').textContent=isNaN(pv)?'-':fmt(pv);
-document.getElementById('rPrecoUnit').textContent=isNaN(pu)?'-':fmt(pu);
-document.getElementById('rMarkup').textContent=(isFinite(mk)?mk.toFixed(2):'0.00')+'x';
+var ind=cd*pb;
+var ct=cd+ind;
+var qp=num($('produtoQtd').value);
+var qtdOk=qp>0;
+if(!qtdOk)avisos.push('Informe a quantidade produzida (maior que zero) para calcular os valores unitários.');
+var deducoes=pi+pc+pf;
+var soma=deducoes+pm;
+if(soma>=1)avisos.push('A soma de impostos + margem + comissão + financeiro precisa ser menor que 100%.');
+var cu=qtdOk?ct/qp:NaN;
+var puCalc=(soma<1&&qtdOk)?cu/(1-soma):NaN;
+var modo=$('arredondamento').value;
+var pu=arredondar(puCalc,modo);
+var pv=pu*qp;
+var precoMin=(deducoes<1&&qtdOk)?cu/(1-deducoes):NaN;
+var impR=pv*pi,comR=pv*pc,finR=pv*pf;
+var lucro=pv-impR-comR-finR-ct;
+var mk=ct>0?pv/ct:NaN;
+
+$('rMateriais').textContent=fmt(totalMat);
+$('rMaoObra').textContent=fmt(moEnc);
+$('rAdicionais').textContent=fmt(totalAd);
+$('rCustoDireto').textContent=fmt(cd);
+$('rBDI').textContent=fmt(ind);
+$('rCustoTotal').textContent=fmt(ct);
+$('rCustoUnit').textContent=fmt(cu);
+$('rPrecoMin').textContent=fmt(precoMin);
+$('rPrecoVenda').textContent=fmt(pv);
+$('rPrecoUnit').textContent=fmt(pu);
+$('rArredNota').textContent=(modo&&isFinite(puCalc)&&Math.abs(pu-Math.round(puCalc*100)/100)>0.004)?'Calculado: '+fmt(puCalc)+'. Margem real: '+fmtPct(pv>0?lucro/pv:NaN):'';
+$('rMarkup').textContent=isFinite(mk)?DEC2.format(mk)+'×':'—';
+
+var av=$('avisos');av.innerHTML='';
+avisos.forEach(function(t){var d=document.createElement('div');d.textContent='⚠ '+t;av.appendChild(d);});
+
+// composição do preço
+var valores={custo:ct,impostos:impR,financeiro:finR,comissao:comR,lucro:lucro};
+var barra=$('barraComposicao');barra.innerHTML='';
+var leg=$('legendaComposicao').querySelector('tbody');leg.innerHTML='';
+var descr=[];
+var valido=isFinite(pv)&&pv>0;
+PARTES.forEach(function(p){
+var v=valores[p.id];
+var share=valido?v/pv:NaN;
+if(valido&&v>0){
+var s=document.createElement('span');s.style.background=p.cor;s.style.flex=String(v);
+s.title=p.nome+': '+fmt(v)+' ('+fmtPct(share)+')';
+barra.appendChild(s);
 }
+descr.push(p.nome+' '+fmtPct(share));
+var tr=document.createElement('tr');
+var td1=document.createElement('td');var m=document.createElement('span');m.className='marca';m.style.background=p.cor;td1.appendChild(m);td1.appendChild(document.createTextNode(p.nome));
+var td2=document.createElement('td');td2.className='num';td2.textContent=valido?fmt(v):'—';
+var td3=document.createElement('td');td3.className='num';td3.textContent=valido&&qtdOk?fmt(v/qp):'—';
+var td4=document.createElement('td');td4.className='num';td4.textContent=fmtPct(share);
+if(p.id==='lucro'&&valido&&v<0)td2.classList.add('negativo');
+tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);leg.appendChild(tr);
+});
+barra.setAttribute('aria-label','Composição do preço: '+descr.join(', '));
+
+// simulador
+var sim=$('simResultado');sim.innerHTML='';
+var pmk=num($('precoMercado').value);
+if(pmk>0&&qtdOk&&deducoes<1){
+var lucroU=pmk*(1-deducoes)-cu;
+var margem=lucroU/pmk;
+var l1=document.createElement('div');
+l1.appendChild(document.createTextNode('Lucro por unidade: '));
+var b1=document.createElement('b');b1.textContent=fmt(lucroU)+' ('+fmtPct(margem)+' do preço)';b1.className=lucroU>=0?'positivo':'negativo';l1.appendChild(b1);
+var l2=document.createElement('div');
+if(lucroU<0)l2.textContent='⚠ Esse preço não cobre seus custos. O mínimo para não ter prejuízo é '+fmt(precoMin)+'.';
+else if(isFinite(pu))l2.textContent=(pmk>=pu?'✓ Acima':'Abaixo')+' do seu preço sugerido ('+fmt(pu)+'), diferença de '+fmt(pmk-pu)+' por unidade.';
+var l3=document.createElement('div');l3.textContent='Lucro no lote ('+DEC2.format(qp)+' '+($('produtoUnidade').value||'un')+'): '+fmt(lucroU*qp);
+sim.appendChild(l1);sim.appendChild(l2);sim.appendChild(l3);
+}else if(pmk>0){sim.textContent='Corrija os avisos do resumo para simular.';}
+
+ultimo={totalMat:totalMat,totalMO:totalMO,moEnc:moEnc,totalAd:totalAd,cd:cd,ind:ind,ct:ct,cu:cu,precoMin:precoMin,pv:pv,pu:pu,puCalc:puCalc,mk:mk,impR:impR,comR:comR,finR:finR,lucro:lucro,qp:qp};
+}
+
+/* ---------- Estado ---------- */
+var CAMPOS_FIXOS=['produtoNome','produtoQtd','produtoUnidade','pEncargos','pBDI','pImpostos','pMargem','pComissao','pFinanceiro','regime','arredondamento','precoMercado'];
+var PADRAO={produtoNome:'',produtoQtd:1,produtoUnidade:'',pEncargos:0,pBDI:10,pImpostos:6,pMargem:20,pComissao:0,pFinanceiro:0,regime:'personalizado',arredondamento:'',precoMercado:''};
 function coletarEstado(){
-var mat=[];
-var lm=document.querySelectorAll('#tabelaMateriais tbody tr');
-for(var i=0;i<lm.length;i++){
-var inp=lm[i].querySelectorAll('input');
-var sel=lm[i].querySelectorAll('select');
-mat.push({desc:inp[0].value,qtd:inp[1].value,unidUso:sel[0].value,custoUnid:inp[2].value,qtdEmbalagem:inp[3].value,unidCompra:sel[1].value,perda:inp[4].value});
+var e={versao:2};
+CAMPOS_FIXOS.forEach(function(k){e[k]=$(k).value;});
+e.materiais=lerTabela('materiais');e.maoObra=lerTabela('maoObra');e.adicionais=lerTabela('adicionais');
+return e;
 }
-var mo=[];
-var lmo=document.querySelectorAll('#tabelaMaoObra tbody tr');
-for(var j=0;j<lmo.length;j++){
-var i2=lmo[j].querySelectorAll('input');
-mo.push({desc:i2[0].value,qtd:i2[1].value,unid:i2[2].value,valorUnid:i2[3].value});
-}
-var ad=[];
-var lad=document.querySelectorAll('#tabelaAdicionais tbody tr');
-for(var k=0;k<lad.length;k++){
-var i3=lad[k].querySelectorAll('input');
-ad.push({desc:i3[0].value,qtd:i3[1].value,valorUnid:i3[2].value});
-}
-return{produtoNome:document.getElementById('produtoNome').value,produtoQtd:document.getElementById('produtoQtd').value,produtoUnidade:document.getElementById('produtoUnidade').value,materiais:mat,maoObra:mo,adicionais:ad,pEncargos:document.getElementById('pEncargos').value,pBDI:document.getElementById('pBDI').value,pImpostos:document.getElementById('pImpostos').value,pMargem:document.getElementById('pMargem').value,pComissao:document.getElementById('pComissao').value,pFinanceiro:document.getElementById('pFinanceiro').value};
-}
-function salvarLocal(){localStorage.setItem('precificador_estado',JSON.stringify(coletarEstado()));alert('Dados salvos!');}
-function carregarLocal(){var r=localStorage.getItem('precificador_estado');if(!r){alert('Nenhum dado salvo.');return;}restaurarEstado(JSON.parse(r));}
 function restaurarEstado(e){
-document.querySelector('#tabelaMateriais tbody').innerHTML='';
-document.querySelector('#tabelaMaoObra tbody').innerHTML='';
-document.querySelector('#tabelaAdicionais tbody').innerHTML='';
-document.getElementById('produtoNome').value=e.produtoNome||'';
-document.getElementById('produtoQtd').value=e.produtoQtd||1;
-document.getElementById('produtoUnidade').value=e.produtoUnidade||'';
-var mm=e.materiais||[];
-for(var i=0;i<mm.length;i++){var m=mm[i];addMaterial(m.desc,m.qtd,m.unidUso,m.custoUnid,m.qtdEmbalagem||1,m.unidCompra,m.perda);}
-var mo=e.maoObra||[];
-for(var j=0;j<mo.length;j++){addMaoObra(mo[j].desc,mo[j].qtd,mo[j].unid,mo[j].valorUnid);}
-var ad=e.adicionais||[];
-for(var k=0;k<ad.length;k++){addAdicional(ad[k].desc,ad[k].qtd,ad[k].valorUnid);}
-document.getElementById('pEncargos').value=(e.pEncargos!==undefined)?e.pEncargos:0;
-document.getElementById('pBDI').value=(e.pBDI!==undefined)?e.pBDI:10;
-document.getElementById('pImpostos').value=(e.pImpostos!==undefined)?e.pImpostos:6;
-document.getElementById('pMargem').value=(e.pMargem!==undefined)?e.pMargem:20;
-document.getElementById('pComissao').value=(e.pComissao!==undefined)?e.pComissao:0;
-document.getElementById('pFinanceiro').value=(e.pFinanceiro!==undefined)?e.pFinanceiro:0;
+e=e||{};
+limparTabelas();
+CAMPOS_FIXOS.forEach(function(k){var v=(e[k]!==undefined&&e[k]!==null)?e[k]:PADRAO[k];$(k).value=v;});
+if(!regimePorId($('regime').value)||$('regime').selectedIndex<0)$('regime').value='personalizado';
+$('dicaRegime').textContent=regimePorId($('regime').value).dica;
+if($('arredondamento').selectedIndex<0)$('arredondamento').value='';
+(e.materiais||[]).forEach(function(m){addLinha('materiais',m,true);});
+(e.maoObra||[]).forEach(function(m){addLinha('maoObra',m,true);});
+(e.adicionais||[]).forEach(function(m){addLinha('adicionais',m,true);});
+if(!linhas('materiais').length)addLinha('materiais',null,true);
+if(!linhas('maoObra').length)addLinha('maoObra',null,true);
 calcular();
 }
+
+/* ---------- Armazenamento ---------- */
+var K_PRODUTOS='precificador_produtos',K_RASCUNHO='precificador_rascunho',K_LEGADO='precificador_estado',K_VH='precificador_valorhora';
+var atualId=null,alterado=false,timerRascunho=null;
+function lerJSON(k,padrao){try{var r=localStorage.getItem(k);return r?JSON.parse(r):padrao;}catch(err){return padrao;}}
+function gravarJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(err){avisar('Não foi possível salvar no navegador: '+err.message);return false;}}
+function carregarProdutos(){var p=lerJSON(K_PRODUTOS,[]);return Array.isArray(p)?p:[];}
+function gravarProdutos(lista){return gravarJSON(K_PRODUTOS,lista);}
+function novoId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function salvarRascunho(){gravarJSON(K_RASCUNHO,{estado:coletarEstado(),atualId:atualId,alterado:alterado});}
+function aoAlterar(){
+calcular();
+alterado=true;
+atualizarEstadoEdicao();
+clearTimeout(timerRascunho);timerRascunho=setTimeout(salvarRascunho,400);
+}
+
+var toastTimer=null;
+function avisar(msg){var t=$('toast');t.textContent=msg;t.classList.add('visivel');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('visivel');},3000);}
+
+function fmtData(ts){try{return new Date(ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});}catch(err){return '';}}
+
+function renderProdutos(){
+var lista=carregarProdutos().sort(function(a,b){return (b.atualizado||0)-(a.atualizado||0);});
+var tb=document.querySelector('#listaProdutos tbody');tb.innerHTML='';
+$('listaVazia').style.display=lista.length?'none':'';
+$('listaProdutos').style.display=lista.length?'':'none';
+lista.forEach(function(p){
+var tr=document.createElement('tr');if(p.id===atualId)tr.className='atual';
+var td1=document.createElement('td');td1.textContent=p.nome||'(sem nome)';
+var td2=document.createElement('td');td2.textContent=fmtData(p.atualizado);
+var td3=document.createElement('td');td3.className='num';td3.textContent=p.precoUnit!==undefined?fmt(p.precoUnit):'—';
+var td4=document.createElement('td');var dv=document.createElement('div');dv.className='acoes';
+[['Abrir','btn-secondary',function(){abrirProduto(p.id);}],
+['Duplicar','btn-secondary',function(){duplicarProduto(p.id);}],
+['Excluir','btn-danger',function(){excluirProduto(p.id);}]].forEach(function(a){
+var b=document.createElement('button');b.type='button';b.className=a[1]+' btn-small';b.textContent=a[0];
+b.setAttribute('aria-label',a[0]+' '+(p.nome||'produto'));b.addEventListener('click',a[2]);dv.appendChild(b);
+});
+td4.appendChild(dv);
+tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);tb.appendChild(tr);
+});
+atualizarEstadoEdicao();
+}
+function atualizarEstadoEdicao(){
+var el=$('estadoEdicao');el.innerHTML='';
+var nome=null;
+if(atualId){var p=carregarProdutos().filter(function(x){return x.id===atualId;})[0];if(p)nome=p.nome;else atualId=null;}
+el.appendChild(document.createTextNode(nome?'Editando: ':'Editando um produto ainda não salvo'));
+if(nome){var b=document.createElement('b');b.textContent=nome;el.appendChild(b);}
+if(alterado){var s=document.createElement('span');s.className='alterado';s.textContent=' (alterações não salvas)';el.appendChild(s);}
+}
+function podeDescartar(){return !alterado||confirm('Há alterações não salvas no produto atual. Deseja descartá-las?');}
+
+function salvarProduto(comoNovo){
+var nome=$('produtoNome').value.trim();
+if(!nome){avisar('Dê um nome ao produto antes de salvar.');$('produtoNome').focus();return;}
+var lista=carregarProdutos();
+var estado=coletarEstado();
+var reg={id:atualId,nome:nome,atualizado:Date.now(),precoUnit:ultimo&&isFinite(ultimo.pu)?ultimo.pu:undefined,estado:estado};
+var idx=-1;
+if(!comoNovo&&atualId){for(var i=0;i<lista.length;i++)if(lista[i].id===atualId)idx=i;}
+if(idx>=0)lista[idx]=reg;else{reg.id=novoId();lista.push(reg);}
+if(!gravarProdutos(lista))return;
+atualId=reg.id;alterado=false;salvarRascunho();renderProdutos();
+avisar('Produto “'+nome+'” salvo.');
+}
+function abrirProduto(id){
+var p=carregarProdutos().filter(function(x){return x.id===id;})[0];
+if(!p||!podeDescartar())return;
+restaurarEstado(p.estado);atualId=id;alterado=false;salvarRascunho();renderProdutos();
+avisar('Produto “'+p.nome+'” aberto.');window.scrollTo({top:$('editor').offsetTop-10,behavior:'smooth'});
+}
+function duplicarProduto(id){
+var lista=carregarProdutos();var p=lista.filter(function(x){return x.id===id;})[0];if(!p)return;
+var c=JSON.parse(JSON.stringify(p));c.id=novoId();c.nome=p.nome+' (cópia)';c.estado.produtoNome=c.nome;c.atualizado=Date.now();
+lista.push(c);gravarProdutos(lista);renderProdutos();avisar('Cópia criada: '+c.nome);
+}
+function excluirProduto(id){
+var lista=carregarProdutos();var p=lista.filter(function(x){return x.id===id;})[0];if(!p)return;
+if(!confirm('Excluir “'+p.nome+'”? Esta ação não pode ser desfeita.'))return;
+gravarProdutos(lista.filter(function(x){return x.id!==id;}));
+if(atualId===id){atualId=null;alterado=true;salvarRascunho();}
+renderProdutos();avisar('Produto excluído.');
+}
+function novoProduto(){
+if(!podeDescartar())return;
+restaurarEstado(PADRAO);atualId=null;alterado=false;salvarRascunho();renderProdutos();$('produtoNome').focus();
+}
+
+/* ---------- Exportação / importação ---------- */
+function slug(s){return (s||'precificacao').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'precificacao';}
+function baixar(conteudo,nome,tipo){
+var b=new Blob([conteudo],{type:tipo});var url=URL.createObjectURL(b);
+var a=document.createElement('a');a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+function csvCampo(v){
+if(typeof v==='number')v=isFinite(v)?String(Math.round(v*10000)/10000).replace('.',','):'';
+v=String(v===undefined||v===null?'':v);
+if(/^[=+\-@]/.test(v)&&isNaN(Number(v.replace(',','.'))))v="'"+v;
+return /[";\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+}
+function csvLinha(arr){return arr.map(csvCampo).join(';');}
 function exportarCSV(){
-var e=coletarEstado();
-var csv='TIPO;DESCRICAO;QTD_USADA;UNIDADE_USO;CUSTO_EMBALAGEM;QTD_NA_EMBALAGEM;UNIDADE_COMPRA;PERDA'+NL;
-var mm=e.materiais;
-for(var i=0;i<mm.length;i++){var m=mm[i];csv+='MATERIAL;'+m.desc+';'+m.qtd+';'+m.unidUso+';'+m.custoUnid+';'+m.qtdEmbalagem+';'+m.unidCompra+';'+m.perda+NL;}
-var mo=e.maoObra;
-for(var j=0;j<mo.length;j++){csv+='MAO_DE_OBRA;'+mo[j].desc+';'+mo[j].qtd+';'+mo[j].unid+';'+mo[j].valorUnid+';;;;'+NL;}
-var ad=e.adicionais;
-for(var k=0;k<ad.length;k++){csv+='ADICIONAL;'+ad[k].desc+';'+ad[k].qtd+';;'+ad[k].valorUnid+';;;;'+NL;}
-var b=new Blob([csv],{type:'text/csv;charset=utf-8;'});
-var l=document.createElement('a');
-l.href=URL.createObjectURL(b);
-l.download='precificacao.csv';
-l.click();
-}
-function limparTudo(){
-if(!confirm('Limpar todos os dados?'))return;
-document.querySelector('#tabelaMateriais tbody').innerHTML='';
-document.querySelector('#tabelaMaoObra tbody').innerHTML='';
-document.querySelector('#tabelaAdicionais tbody').innerHTML='';
-document.getElementById('produtoNome').value='';
 calcular();
+var e=coletarEstado(),r=ultimo,L=[];
+L.push(csvLinha(['PRODUTO',e.produtoNome]));
+L.push(csvLinha(['Quantidade produzida',num(e.produtoQtd),e.produtoUnidade]));
+L.push('');
+L.push(csvLinha(['MATERIAIS']));
+L.push(csvLinha(['Descrição','Qtd. usada','Unid. uso','Preço embalagem (R$)','Qtd. embalagem','Unid. embalagem','Perda %','Custo total (R$)']));
+linhas('materiais').forEach(function(tr){var m=lerLinha(tr);L.push(csvLinha([m.desc,num(m.qtd),rot(m.unidUso),num(m.custoUnid),num(m.qtdEmbalagem),rot(m.unidCompra),num(m.perda),num(tr.dataset.custo)]));});
+L.push('');
+L.push(csvLinha(['MÃO DE OBRA']));
+L.push(csvLinha(['Função','Qtd.','Unidade','Valor/unid. (R$)','Custo total (R$)']));
+linhas('maoObra').forEach(function(tr){var m=lerLinha(tr);L.push(csvLinha([m.desc,num(m.qtd),m.unid,num(m.valorUnid),num(tr.dataset.custo)]));});
+L.push('');
+L.push(csvLinha(['CUSTOS ADICIONAIS']));
+L.push(csvLinha(['Descrição','Qtd.','Valor/unid. (R$)','Custo total (R$)']));
+linhas('adicionais').forEach(function(tr){var m=lerLinha(tr);L.push(csvLinha([m.desc,num(m.qtd),num(m.valorUnid),num(tr.dataset.custo)]));});
+L.push('');
+L.push(csvLinha(['PARÂMETROS (%)']));
+[['Encargos sobre MO',e.pEncargos],['Custos indiretos',e.pBDI],['Impostos',e.pImpostos],['Margem de lucro',e.pMargem],['Comissão',e.pComissao],['Financeiro',e.pFinanceiro]].forEach(function(p){L.push(csvLinha([p[0],num(p[1])]));});
+L.push(csvLinha(['Regime tributário',regimePorId(e.regime).nome]));
+L.push('');
+L.push(csvLinha(['RESUMO (R$)']));
+[['Materiais',r.totalMat],['Mão de obra + encargos',r.moEnc],['Adicionais',r.totalAd],['Custo direto',r.cd],['Custos indiretos',r.ind],['Custo total',r.ct],['Custo unitário',r.cu],['Preço mínimo unitário',r.precoMin],['Preço de venda total',r.pv],['Preço unitário',r.pu],['Impostos',r.impR],['Comissão',r.comR],['Financeiro',r.finR],['Lucro',r.lucro],['Markup (×)',r.mk]].forEach(function(p){L.push(csvLinha([p[0],p[1]]));});
+baixar('﻿'+L.join('\r\n'),slug(e.produtoNome)+'.csv','text/csv;charset=utf-8');
 }
+function exportarJSON(){
+var dados={app:'precificador-universal',versao:2,exportadoEm:new Date().toISOString(),produtos:carregarProdutos(),atual:coletarEstado()};
+baixar(JSON.stringify(dados,null,2),'precificador-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json');
+avisar('Backup exportado com '+dados.produtos.length+' produto(s).');
+}
+function importarJSON(arquivo){
+var leitor=new FileReader();
+leitor.onload=function(){
+var d;
+try{d=JSON.parse(leitor.result);}catch(err){avisar('Arquivo inválido: não é um JSON.');return;}
+if(d&&Array.isArray(d.produtos)){
+var lista=carregarProdutos(),n=0;
+d.produtos.forEach(function(p){
+if(!p||!p.estado)return;
+if(!p.id)p.id=novoId();
+var i=-1;for(var j=0;j<lista.length;j++)if(lista[j].id===p.id)i=j;
+if(i>=0)lista[i]=p;else lista.push(p);n++;
+});
+gravarProdutos(lista);renderProdutos();
+avisar(n+' produto(s) importado(s).');
+}else if(d&&(d.materiais||d.maoObra||d.adicionais)){
+if(!podeDescartar())return;
+restaurarEstado(d);atualId=null;alterado=true;salvarRascunho();renderProdutos();
+avisar('Produto importado. Clique em Salvar para guardá-lo na lista.');
+}else avisar('Arquivo não reconhecido como backup do Precificador.');
+};
+leitor.readAsText(arquivo);
+}
+
+/* ---------- Valor-hora ---------- */
+var CAMPOS_VH=['vhRetirada','vhFixos','vhHorasDia','vhDias','vhProdutivo'];
+var valorHora=NaN;
+function calcularValorHora(){
+var ret=num($('vhRetirada').value),fx=num($('vhFixos').value),h=num($('vhHorasDia').value),d=num($('vhDias').value),p=num($('vhProdutivo').value)/100;
+var horas=h*d*p;
+valorHora=horas>0?(ret+fx)/horas:NaN;
+$('vhResultado').textContent=isFinite(valorHora)?fmt(valorHora)+'/h':'—';
+$('vhDetalhe').textContent=horas>0?'('+fmt(ret+fx)+' por mês ÷ '+DEC2.format(horas)+' horas produtivas)':'Informe horas, dias e tempo produtivo maiores que zero.';
+var o={};CAMPOS_VH.forEach(function(k){o[k]=$(k).value;});gravarJSON(K_VH,o);
+}
+
+/* ---------- Exemplos ---------- */
 var EXEMPLOS={
-construcao:{produtoNome:'Viga pre-moldada 20x40cm',produtoQtd:1,produtoUnidade:'un',materiais:[{desc:'Cimento CP-II',qtd:25,unidUso:'kg',custoUnid:32,qtdEmbalagem:1,unidCompra:'kg',perda:5},{desc:'Aditivo plastificante',qtd:150,unidUso:'g',custoUnid:18.5,qtdEmbalagem:1,unidCompra:'kg',perda:2},{desc:'Areia media',qtd:0.08,unidUso:'m3',custoUnid:65,qtdEmbalagem:1,unidCompra:'m3',perda:10}],maoObra:[{desc:'Pedreiro',qtd:4,unid:'h',valorUnid:22},{desc:'Servente',qtd:4,unid:'h',valorUnid:15}],adicionais:[{desc:'Depreciacao de forma metalica',qtd:1,valorUnid:25}],pEncargos:80,pBDI:25,pImpostos:11,pMargem:15,pComissao:0,pFinanceiro:0},
-confeitaria:{produtoNome:'Bolo de chocolate 1kg',produtoQtd:1,produtoUnidade:'un',materiais:[{desc:'Farinha de trigo',qtd:300,unidUso:'g',custoUnid:5.5,qtdEmbalagem:1,unidCompra:'kg',perda:3},{desc:'Chocolate em po',qtd:150,unidUso:'g',custoUnid:22,qtdEmbalagem:1,unidCompra:'kg',perda:2},{desc:'Acucar',qtd:250,unidUso:'g',custoUnid:4.2,qtdEmbalagem:1,unidCompra:'kg',perda:2},{desc:'Ovos',qtd:4,unidUso:'un',custoUnid:9.6,qtdEmbalagem:12,unidCompra:'un',perda:0},{desc:'Leite',qtd:200,unidUso:'ml',custoUnid:5.5,qtdEmbalagem:1,unidCompra:'l',perda:0}],maoObra:[{desc:'Confeiteiro(a)',qtd:1.5,unid:'h',valorUnid:25}],adicionais:[{desc:'Embalagem e caixa',qtd:1,valorUnid:8}],pEncargos:0,pBDI:8,pImpostos:6,pMargem:25,pComissao:0,pFinanceiro:0},
-costura:{produtoNome:'Camisa social masculina',produtoQtd:1,produtoUnidade:'un',materiais:[{desc:'Tecido tricoline',qtd:1.6,unidUso:'m',custoUnid:28,qtdEmbalagem:1,unidCompra:'m',perda:8},{desc:'Botoes',qtd:9,unidUso:'un',custoUnid:3.6,qtdEmbalagem:12,unidCompra:'un',perda:0},{desc:'Fio de costura',qtd:30,unidUso:'g',custoUnid:0.09,qtdEmbalagem:1,unidCompra:'g',perda:5},{desc:'Entretela',qtd:0.1,unidUso:'m',custoUnid:15,qtdEmbalagem:1,unidCompra:'m',perda:5}],maoObra:[{desc:'Costureira(o)',qtd:1.2,unid:'h',valorUnid:20},{desc:'Corte e acabamento',qtd:0.4,unid:'h',valorUnid:18}],adicionais:[{desc:'Etiqueta e embalagem',qtd:1,valorUnid:3.5}],pEncargos:0,pBDI:10,pImpostos:6,pMargem:30,pComissao:5,pFinanceiro:0},
-servico:{produtoNome:'Hora de consultoria tecnica',produtoQtd:1,produtoUnidade:'hora',materiais:[{desc:'Material de apoio',qtd:1,unidUso:'un',custoUnid:5,qtdEmbalagem:1,unidCompra:'un',perda:0}],maoObra:[{desc:'Consultor(a)',qtd:1,unid:'h',valorUnid:80}],adicionais:[{desc:'Deslocamento',qtd:1,valorUnid:15},{desc:'Softwares rateio',qtd:1,valorUnid:5}],pEncargos:0,pBDI:15,pImpostos:6,pMargem:35,pComissao:0,pFinanceiro:2}
+construcao:{produtoNome:'Viga pré-moldada 20×40 cm',produtoQtd:1,produtoUnidade:'un',materiais:[{desc:'Cimento CP-II (saco 50 kg)',qtd:25,unidUso:'kg',custoUnid:32,qtdEmbalagem:50,unidCompra:'kg',perda:5},{desc:'Aditivo plastificante',qtd:150,unidUso:'g',custoUnid:18.5,qtdEmbalagem:1,unidCompra:'kg',perda:2},{desc:'Areia média',qtd:0.08,unidUso:'m3',custoUnid:120,qtdEmbalagem:1,unidCompra:'m3',perda:10},{desc:'Vergalhão CA-50 10 mm (barra 12 m)',qtd:16,unidUso:'m',custoUnid:42,qtdEmbalagem:12,unidCompra:'m',perda:5}],maoObra:[{desc:'Pedreiro',qtd:4,unid:'h',valorUnid:22},{desc:'Servente',qtd:4,unid:'h',valorUnid:15}],adicionais:[{desc:'Depreciação de fôrma metálica',qtd:1,valorUnid:25}],pEncargos:80,pBDI:25,pImpostos:11,pMargem:15,pComissao:0,pFinanceiro:0,regime:'personalizado'},
+confeitaria:{produtoNome:'Bolo de chocolate 1 kg',produtoQtd:1,produtoUnidade:'un',materiais:[{desc:'Farinha de trigo',qtd:300,unidUso:'g',custoUnid:5.5,qtdEmbalagem:1,unidCompra:'kg',perda:3},{desc:'Chocolate em pó',qtd:150,unidUso:'g',custoUnid:22,qtdEmbalagem:1,unidCompra:'kg',perda:2},{desc:'Açúcar',qtd:250,unidUso:'g',custoUnid:4.2,qtdEmbalagem:1,unidCompra:'kg',perda:2},{desc:'Ovos',qtd:4,unidUso:'un',custoUnid:9.6,qtdEmbalagem:1,unidCompra:'dz',perda:0},{desc:'Leite',qtd:200,unidUso:'ml',custoUnid:5.5,qtdEmbalagem:1,unidCompra:'l',perda:0}],maoObra:[{desc:'Confeiteiro(a)',qtd:1.5,unid:'h',valorUnid:25}],adicionais:[{desc:'Embalagem e caixa',qtd:1,valorUnid:8}],pEncargos:0,pBDI:8,pImpostos:0,pMargem:25,pComissao:0,pFinanceiro:3,regime:'mei',arredondamento:'0.90'},
+costura:{produtoNome:'Camisa social masculina',produtoQtd:1,produtoUnidade:'un',materiais:[{desc:'Tecido tricoline',qtd:160,unidUso:'cm',custoUnid:28,qtdEmbalagem:1,unidCompra:'m',perda:8},{desc:'Botões',qtd:9,unidUso:'un',custoUnid:3.6,qtdEmbalagem:12,unidCompra:'un',perda:0},{desc:'Fio de costura (cone 100 g)',qtd:30,unidUso:'g',custoUnid:9,qtdEmbalagem:100,unidCompra:'g',perda:5},{desc:'Entretela',qtd:10,unidUso:'cm',custoUnid:15,qtdEmbalagem:1,unidCompra:'m',perda:5}],maoObra:[{desc:'Costureira(o)',qtd:1.2,unid:'h',valorUnid:20},{desc:'Corte e acabamento',qtd:0.4,unid:'h',valorUnid:18}],adicionais:[{desc:'Etiqueta e embalagem',qtd:1,valorUnid:3.5}],pEncargos:0,pBDI:10,pImpostos:4.5,pMargem:30,pComissao:5,pFinanceiro:0,regime:'simples2',arredondamento:'0.90'},
+servico:{produtoNome:'Hora de consultoria técnica',produtoQtd:1,produtoUnidade:'hora',materiais:[{desc:'Material de apoio',qtd:1,unidUso:'un',custoUnid:5,qtdEmbalagem:1,unidCompra:'un',perda:0}],maoObra:[{desc:'Consultor(a)',qtd:1,unid:'h',valorUnid:80}],adicionais:[{desc:'Deslocamento',qtd:1,valorUnid:15},{desc:'Softwares (rateio)',qtd:1,valorUnid:5}],pEncargos:0,pBDI:15,pImpostos:6,pMargem:35,pComissao:0,pFinanceiro:2,regime:'simples3',arredondamento:'1'}
 };
 function carregarExemplo(ch){
-try{
-var e=EXEMPLOS[ch];
-if(!e){document.getElementById('statusExemplo').textContent='Exemplo nao encontrado.';return;}
-restaurarEstado(e);
-document.getElementById('statusExemplo').textContent='Exemplo carregado: '+ch;
-setTimeout(function(){document.getElementById('statusExemplo').textContent='';},4000);
-}catch(err){
-document.getElementById('statusExemplo').textContent='Erro: '+err.message;
+var e=EXEMPLOS[ch];if(!e||!podeDescartar())return;
+restaurarEstado(JSON.parse(JSON.stringify(e)));atualId=null;alterado=false;salvarRascunho();renderProdutos();
+avisar('Exemplo carregado: '+e.produtoNome);
 }
+
+/* ---------- Eventos ---------- */
+$('editor').addEventListener('input',function(ev){
+if(ev.target.id==='pImpostos'&&$('regime').value!=='personalizado'){
+var r=regimePorId($('regime').value);
+if(num(ev.target.value)!==r.aliq){$('regime').value='personalizado';$('dicaRegime').textContent='';}
 }
-addMaterial();
-addMaoObra();
-calcular();
+aoAlterar();
+});
+$('editor').addEventListener('change',function(ev){
+if(ev.target.id==='regime')aplicarRegime();
+aoAlterar();
+});
+document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){addLinha(b.dataset.add);});});
+document.querySelectorAll('[data-exemplo]').forEach(function(b){b.addEventListener('click',function(){carregarExemplo(b.dataset.exemplo);});});
+$('btNovo').addEventListener('click',novoProduto);
+$('btSalvar').addEventListener('click',function(){salvarProduto(false);});
+$('btExportarCSV').addEventListener('click',exportarCSV);
+$('btExportarJSON').addEventListener('click',exportarJSON);
+$('btImportarJSON').addEventListener('click',function(){$('arquivoImportar').click();});
+$('arquivoImportar').addEventListener('change',function(){if(this.files[0])importarJSON(this.files[0]);this.value='';});
+$('btImprimir').addEventListener('click',function(){window.print();});
+CAMPOS_VH.forEach(function(k){$(k).addEventListener('input',calcularValorHora);});
+$('btUsarValorHora').addEventListener('click',function(){
+if(!isFinite(valorHora)){avisar('Preencha a calculadora de valor-hora primeiro.');return;}
+var vazia=linhas('maoObra').filter(function(tr){var d=lerLinha(tr);return !d.desc&&!num(d.qtd)&&!num(d.valorUnid);})[0];
+var dados={desc:'Minha hora de trabalho',qtd:1,unid:'h',valorUnid:Math.round(valorHora*100)/100};
+if(vazia){vazia.querySelector('[data-f=desc]').value=dados.desc;vazia.querySelector('[data-f=qtd]').value=1;vazia.querySelector('[data-f=unid]').value='h';vazia.querySelector('[data-f=valorUnid]').value=dados.valorUnid;aoAlterar();}
+else addLinha('maoObra',dados);
+avisar('Valor-hora de '+fmt(dados.valorUnid)+' adicionado à mão de obra. Ajuste a quantidade de horas.');
+});
+document.addEventListener('keydown',function(ev){if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();salvarProduto(false);}});
+
+/* ---------- Inicialização ---------- */
+(function iniciar(){
+var vh=lerJSON(K_VH,null);if(vh)CAMPOS_VH.forEach(function(k){if(vh[k]!==undefined)$(k).value=vh[k];});
+calcularValorHora();
+// migra o salvamento único da versão anterior para a lista de produtos
+var legado=lerJSON(K_LEGADO,null);
+if(legado){
+var lista=carregarProdutos();
+lista.push({id:novoId(),nome:legado.produtoNome||'Produto salvo (versão anterior)',atualizado:Date.now(),estado:legado});
+if(gravarProdutos(lista))localStorage.removeItem(K_LEGADO);
+}
+var r=lerJSON(K_RASCUNHO,null);
+if(r&&r.estado){restaurarEstado(r.estado);atualId=r.atualId||null;alterado=!!r.alterado;}
+else{restaurarEstado(PADRAO);$('cardAjuda').open=true;}
+renderProdutos();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){});}
+})();
 </script>
 </body>
 </html>
