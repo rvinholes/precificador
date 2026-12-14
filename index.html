@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Precificador Universal</title>
+<meta name="description" content="Calcule o preço de venda de qualquer produto ou serviço, com materiais, mão de obra, impostos e margem.">
+<meta name="theme-color" content="#0f1720">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 :root{--bg:#0f1720;--panel:#16212c;--panel2:#1c2a37;--accent:#2dd4bf;--accent2:#f59e0b;--text:#e6edf3;--muted:#9fb0bd;--danger:#ef4444;--ok:#22c55e;--border:#2a3b48;}
 *{box-sizing:border-box;}
@@ -67,12 +72,19 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:30px;}
 .c-custo{background:#64748b;} .c-imp{background:#f59e0b;} .c-com{background:#a78bfa;} .c-fin{background:#60a5fa;} .c-lucro{background:#2dd4bf;}
 .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;}
 .print-only{display:none;}
+details.card>summary{cursor:pointer;font-size:16px;color:var(--accent);font-weight:700;list-style:none;}
+details.card>summary::-webkit-details-marker{display:none;}
+details.card>summary::before{content:"▸ ";}
+details.card[open]>summary::before{content:"▾ ";}
+details.card[open]>summary{border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:12px;}
+.resultado-destaque{font-size:22px;font-weight:700;color:var(--accent);}
+.positivo{color:var(--ok);} .negativo{color:var(--danger);}
 @media (max-width:600px){body{padding:10px;}.card{padding:12px;}.highlight .value{font-size:22px;}.grupo select{min-width:0;width:100%;}}
 @media print{
   @page{margin:12mm;}
   :root{--bg:#fff;--panel:#fff;--panel2:#fff;--text:#000;--muted:#444;--border:#bbb;--accent:#0f766e;}
   body{background:#fff;color:#000;padding:0;font-size:11px;}
-  .no-print,.col-acao{display:none !important;}
+  .no-print,.col-acao,details.card{display:none !important;}
   .print-only{display:block;}
   .card{border:1px solid #bbb;break-inside:avoid;padding:10px 12px;margin-bottom:10px;}
   .table-wrap{overflow:visible;}
@@ -130,6 +142,26 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:30px;}
     <button class="btn-example" onclick="carregarExemplo('servico')">Serviço</button>
   </div>
 </div>
+
+<details class="card no-print" id="cardValorHora">
+  <summary>Calculadora de valor-hora</summary>
+  <div class="help-box">
+    Descubra quanto cobrar pela sua hora a partir de quanto você quer ganhar por mês.
+    <b>Atenção:</b> se incluir aqui os custos fixos (aluguel, luz, internet, DAS…), não os conte de novo no overhead.
+  </div>
+  <div class="row">
+    <div class="col"><label for="vhRetirada">Quanto quer ganhar por mês (R$)</label><input id="vhRetirada" type="number" step="any" min="0" inputmode="decimal" value="3000"></div>
+    <div class="col"><label for="vhFixos">Custos fixos mensais (R$)</label><input id="vhFixos" type="number" step="any" min="0" inputmode="decimal" value="500"></div>
+    <div class="col"><label for="vhHorasDia">Horas de trabalho por dia</label><input id="vhHorasDia" type="number" step="any" min="0" inputmode="decimal" value="8"></div>
+    <div class="col"><label for="vhDias">Dias trabalhados por mês</label><input id="vhDias" type="number" step="any" min="0" inputmode="decimal" value="22"></div>
+    <div class="col"><label for="vhProdutivo">Tempo produtivo %</label><input id="vhProdutivo" type="number" step="any" min="1" max="100" inputmode="decimal" value="80"></div>
+  </div>
+  <div class="info">Tempo produtivo: parte das horas realmente gasta produzindo (o resto vai em atendimento, compras, deslocamento, administração).</div>
+  <div class="row" style="align-items:center;margin-top:12px;">
+    <div class="col">Sua hora deve valer: <span class="resultado-destaque" id="vhResultado">—</span><div class="info" id="vhDetalhe"></div></div>
+    <div><button class="btn-primary btn-small" type="button" id="btUsarValorHora">Adicionar à mão de obra</button></div>
+  </div>
+</details>
 
 <div class="card">
   <h2>1. Dados do produto</h2>
@@ -196,7 +228,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:30px;}
   <div class="simples-box">
     <div class="row">
       <div class="col" style="max-width:240px;"><label for="modoImposto">Como calcular os impostos</label>
-        <select id="modoImposto"><option value="manual">Informar % manualmente</option><option value="simples">Simples Nacional (alíquota efetiva)</option></select></div>
+        <select id="modoImposto"><option value="manual">Informar % manualmente</option><option value="simples">Simples Nacional (alíquota efetiva)</option><option value="mei">MEI (DAS fixo mensal)</option><option value="presumidoServ">Lucro Presumido: serviços</option><option value="presumidoCom">Lucro Presumido: comércio/indústria</option></select></div>
       <div class="col simples-campo" style="max-width:300px;"><label for="snAnexo">Anexo</label>
         <select id="snAnexo">
           <option value="I">Anexo I — Comércio</option>
@@ -210,6 +242,18 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:30px;}
       <div class="col simples-campo" id="snFolhaCol" style="max-width:240px;"><label for="snFolha">Folha de salários 12 meses (com pró-labore) R$</label><input id="snFolha" type="number" step="any" min="0" inputmode="decimal"></div>
     </div>
     <div class="info simples-campo" id="snInfo"></div>
+    <div class="info" id="regimeInfo"></div>
+  </div>
+  <div class="row" style="margin-top:14px;">
+    <div class="col" style="max-width:300px;"><label for="arredondamento">Arredondar preço unitário</label>
+      <select id="arredondamento">
+        <option value="">Não arredondar</option>
+        <option value="0.10">Para cima, múltiplo de R$ 0,10</option>
+        <option value="0.50">Para cima, múltiplo de R$ 0,50</option>
+        <option value="1">Para cima, real inteiro</option>
+        <option value="0.90">Terminar em ,90</option>
+        <option value="0.99">Terminar em ,99</option>
+      </select></div>
   </div>
   <div class="warn" id="avisoParametros"></div>
 </div>
@@ -229,16 +273,25 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:30px;}
   </div>
   <h3>Preço de venda</h3>
   <div class="summary-grid">
-    <div class="summary-item highlight"><div class="label" id="lPrecoUnit">Preço unitário</div><div class="value" id="rPrecoUnit">R$ 0,00</div></div>
+    <div class="summary-item highlight"><div class="label" id="lPrecoUnit">Preço unitário</div><div class="value" id="rPrecoUnit">R$ 0,00</div><div class="hint" id="rArredNota"></div></div>
     <div class="summary-item highlight"><div class="label">Preço de venda do lote</div><div class="value" id="rPrecoVenda">R$ 0,00</div></div>
     <div class="summary-item"><div class="label" id="lLucroUnit">Lucro unitário</div><div class="value" id="rLucroUnit">R$ 0,00</div><div class="hint" id="rLucroLote"></div></div>
     <div class="summary-item"><div class="label">Markup (preço ÷ custo)</div><div class="value" id="rMarkup">0,00×</div><div class="hint">Multiplicador aplicado sobre o custo total</div></div>
+    <div class="summary-item"><div class="label" id="lPrecoMin">Preço mínimo (lucro zero)</div><div class="value" id="rPrecoMin">R$ 0,00</div><div class="hint">Abaixo disso a venda dá prejuízo</div></div>
   </div>
   <h3>Para onde vai cada real do preço</h3>
   <div class="barra" id="barraComposicao"></div>
   <table class="composicao">
     <tbody id="tabelaComposicao"></tbody>
   </table>
+</div>
+<div class="card no-print">
+  <h2>Simulador: preço de mercado</h2>
+  <div class="info" style="margin:0 0 10px 0;">Já sabe por quanto o produto é vendido por aí? Veja quanto você lucraria cobrando esse preço, com os mesmos custos e percentuais.</div>
+  <div class="row" style="align-items:flex-end;">
+    <div class="col" style="max-width:240px;"><label for="precoMercado" id="lPrecoMercado">Preço praticado por unidade (R$)</label><input id="precoMercado" type="number" step="any" min="0" inputmode="decimal" placeholder="Ex.: 49,90"></div>
+    <div class="col" id="simResultado" style="min-width:260px;font-size:14px;line-height:1.6;"></div>
+  </div>
 </div>
 <footer>Precificador Universal — dados salvos localmente no navegador.</footer>
 </div>
@@ -381,7 +434,10 @@ function atualizarSimples(){
   var els=document.querySelectorAll('.simples-campo');
   for(var i=0;i<els.length;i++)els[i].classList.toggle('oculto',!simples);
   $('snFolhaCol').classList.toggle('oculto',!simples||$('snAnexo').value!=='FR');
-  $('pImpostos').readOnly=simples;
+  var fixo=REGIMES_FIXOS[modo];
+  $('pImpostos').readOnly=simples||!!(fixo&&fixo.fixa);
+  if(fixo&&fixo.fixa)$('pImpostos').value=fixo.aliq;
+  $('regimeInfo').textContent=fixo?fixo.info:'';
   if(!simples){$('snInfo').textContent='';return null;}
   var r=calcSimples($('snAnexo').value,lerNum($('snRBT12')),lerNum($('snFolha')));
   var info=$('snInfo');info.innerHTML='';
@@ -393,6 +449,32 @@ function atualizarSimples(){
   for(var j=0;j<r.notas.length;j++){var n=document.createElement('div');n.textContent='• '+r.notas[j];info.appendChild(n);}
   var aviso=document.createElement('div');aviso.textContent='Valores de referência (tabelas vigentes em 2026). Para o cálculo oficial do DAS, confirme com seu contador.';info.appendChild(aviso);
   return r;
+}
+
+/* ---------- outros regimes (alíquota de referência) ---------- */
+var REGIMES_FIXOS={
+  mei:{aliq:0,fixa:true,info:'No MEI o imposto é o DAS, um valor fixo por mês, e não um % da venda. Inclua o DAS nos custos fixos (overhead ou calculadora de valor-hora).'},
+  presumidoServ:{aliq:16.33,info:'Referência: PIS 0,65% + COFINS 3% + IRPJ 4,8% + CSLL 2,88% + ISS 5% = 16,33%. O ISS varia de 2% a 5% conforme o município: ajuste o campo “Impostos” se precisar. Confirme com seu contador.'},
+  presumidoCom:{aliq:5.93,info:'Referência: PIS 0,65% + COFINS 3% + IRPJ 1,2% + CSLL 1,08% = 5,93%, sem ICMS/IPI. Some ao campo “Impostos” a alíquota efetiva de ICMS (e IPI, se houver) do seu caso. Confirme com seu contador.'}
+};
+function aplicarRegimeFixo(){
+  var r=REGIMES_FIXOS[$('modoImposto').value];
+  if(r)$('pImpostos').value=r.aliq;
+}
+
+/* ---------- arredondamento comercial (sempre para cima, nunca reduz a margem) ---------- */
+function arredondar(v,modo){
+  if(!isFinite(v))return v;
+  v=Math.round(v*100)/100;
+  var c=function(x){return Math.ceil(x-1e-9);};
+  switch(modo){
+    case '0.10':return c(v*10)/10;
+    case '0.50':return c(v*2)/2;
+    case '1':return c(v);
+    case '0.90':return Math.max(c(v-0.9),0)+0.9;
+    case '0.99':return Math.max(c(v-0.99),0)+0.99;
+    default:return v;
+  }
 }
 
 /* ---------- cálculo principal ---------- */
@@ -439,9 +521,13 @@ function calcular(){
   if(camposInvalidos>0)erros.push('Há '+camposInvalidos+' campo(s) com valor negativo (marcados em vermelho); eles estão sendo considerados como zero.');
   $('avisoParametros').textContent=aviso;
   var bloqueia=erros.some(function(e){return e.indexOf('negativo')<0;});
-  var pv=(!bloqueia&&soma<1)?ctp/(1-soma):NaN;
+  var pvCalc=(!bloqueia&&soma<1)?ctp/(1-soma):NaN;
   var unid=$('produtoUnidade').value.trim()||'unidade';
-  var cu=qp>0?ctp/qp:NaN,pu=qp>0?pv/qp:NaN,lucro=pv*pm,mk=(ctp>0&&isFinite(pv))?pv/ctp:NaN;
+  var modoArr=$('arredondamento').value;
+  var cu=qp>0?ctp/qp:NaN,puCalc=qp>0?pvCalc/qp:NaN,pu=arredondar(puCalc,modoArr),pv=qp>0?pu*qp:NaN;
+  var deducoes=pi+pc+pf;
+  var lucro=pv-ctp-pv*deducoes,mk=(ctp>0&&isFinite(pv))?pv/ctp:NaN;
+  var precoMin=(!bloqueia&&deducoes<1&&qp>0)?cu/(1-deducoes):NaN;
   /* saída */
   var ae=$('alertaGeral');ae.innerHTML='';
   if(erros.length){var t=document.createElement('div');t.innerHTML='<b>Corrija para calcular o preço:</b>';ae.appendChild(t);erros.forEach(function(e){var d=document.createElement('div');d.textContent='• '+e;ae.appendChild(d);});}
@@ -460,6 +546,23 @@ function calcular(){
   $('rLucroUnit').textContent=fmt(qp>0?lucro/qp:NaN);
   $('rLucroLote').textContent=isFinite(lucro)?'Lucro do lote: '+fmt(lucro):'';
   $('rMarkup').textContent=isFinite(mk)?fmtNum(mk,2)+'×':'—';
+  $('rArredNota').textContent=(modoArr&&isFinite(puCalc)&&Math.abs(pu-Math.round(puCalc*100)/100)>0.004)?'Sem arredondar: '+fmt(puCalc)+' · margem real: '+fmtPct(pv>0?lucro/pv:NaN):'';
+  $('lPrecoMin').textContent='Preço mínimo por '+unid+' (lucro zero)';
+  $('rPrecoMin').textContent=fmt(precoMin);
+  /* simulador de preço de mercado */
+  $('lPrecoMercado').textContent='Preço praticado por '+unid+' (R$)';
+  var sim=$('simResultado');sim.innerHTML='';
+  var pmk=num($('precoMercado').value);
+  if(pmk>0&&isFinite(precoMin)){
+    var lucroU=pmk*(1-deducoes)-cu;
+    var l1=document.createElement('div');l1.appendChild(document.createTextNode('Lucro por '+unid+': '));
+    var b1=document.createElement('b');b1.textContent=fmt(lucroU)+' ('+fmtPct(lucroU/pmk)+' do preço)';b1.className=lucroU>=0?'positivo':'negativo';l1.appendChild(b1);
+    var l2=document.createElement('div');
+    if(lucroU<0)l2.textContent='⚠ Esse preço não cobre seus custos. O mínimo para não ter prejuízo é '+fmt(precoMin)+'.';
+    else if(isFinite(pu))l2.textContent=(pmk>=pu?'✓ Acima':'Abaixo')+' do seu preço sugerido ('+fmt(pu)+'): diferença de '+fmt(pmk-pu)+' por '+unid+'.';
+    var l3=document.createElement('div');l3.textContent='Lucro no lote ('+fmtNum(qp,2)+' '+unid+'): '+fmt(lucroU*qp);
+    sim.appendChild(l1);sim.appendChild(l2);sim.appendChild(l3);
+  }else if(pmk>0){sim.textContent='Corrija as pendências do resumo para simular.';}
   /* composição */
   var comp=[['Custo total','c-custo',ctp],['Impostos','c-imp',pv*pi],['Comissão','c-com',pv*pc],['Financeiro','c-fin',pv*pf],['Lucro','c-lucro',lucro]];
   var tb=$('tabelaComposicao'),barra=$('barraComposicao');tb.innerHTML='';barra.innerHTML='';
@@ -471,7 +574,7 @@ function calcular(){
     if(isFinite(pct)&&pct>0){var s=document.createElement('span');s.className=c[1];s.style.width=(pct*100)+'%';s.title=c[0]+': '+fmtPct(pct);barra.appendChild(s);}
   });
   $('cabecalhoImpressao').textContent=($('produtoNome').value.trim()||'Produto sem nome')+' — impresso em '+new Date().toLocaleDateString('pt-BR');
-  ultimo={totalMat:totalMat,totalMO:totalMO,moEnc:moEnc,totalAd:totalAd,cd:cd,bdi:bdi,ctp:ctp,pv:pv,pu:pu,cu:cu,lucro:lucro,mk:mk,pi:pi,pc:pc,pf:pf,pm:pm,qp:qp,unid:unid,erros:erros};
+  ultimo={totalMat:totalMat,totalMO:totalMO,moEnc:moEnc,totalAd:totalAd,cd:cd,bdi:bdi,ctp:ctp,pv:pv,pu:pu,cu:cu,lucro:lucro,mk:mk,precoMin:precoMin,pi:pi,pc:pc,pf:pf,pm:pm,qp:qp,unid:unid,erros:erros};
   return ultimo;
 }
 
@@ -486,7 +589,7 @@ function coletarEstado(){
   var lad=document.querySelectorAll('#tabelaAdicionais tbody tr');
   for(i=0;i<lad.length;i++){tr=lad[i];ad.push({desc:f(tr,'desc').value,qtd:f(tr,'qtd').value,valorUnid:f(tr,'valor').value});}
   var e={versao:2,produtoNome:$('produtoNome').value,produtoQtd:$('produtoQtd').value,produtoUnidade:$('produtoUnidade').value,materiais:mat,maoObra:mo,adicionais:ad,
-    modoImposto:$('modoImposto').value,snAnexo:$('snAnexo').value,snRBT12:$('snRBT12').value,snFolha:$('snFolha').value};
+    modoImposto:$('modoImposto').value,arredondamento:$('arredondamento').value,precoMercado:$('precoMercado').value,snAnexo:$('snAnexo').value,snRBT12:$('snRBT12').value,snFolha:$('snFolha').value};
   for(var p in PADROES)e[p]=$(p).value;
   return e;
 }
@@ -502,7 +605,9 @@ function restaurarEstado(e){
   if(!(e.materiais||[]).length)addMaterial();
   if(!(e.maoObra||[]).length)addMaoObra();
   for(var p in PADROES)$(p).value=def(e[p],PADROES[p]);
-  $('modoImposto').value=e.modoImposto==='simples'?'simples':'manual';
+  $('modoImposto').value=(e.modoImposto==='simples'||REGIMES_FIXOS[e.modoImposto])?e.modoImposto:'manual';
+  $('arredondamento').value=def(e.arredondamento,'');if($('arredondamento').selectedIndex<0)$('arredondamento').value='';
+  $('precoMercado').value=def(e.precoMercado,'');
   $('snAnexo').value=def(e.snAnexo,'III');
   $('snRBT12').value=def(e.snRBT12,'');
   $('snFolha').value=def(e.snFolha,'');
@@ -613,7 +718,7 @@ function exportarCSV(){
   linha(['Margem',csvBr(e.pMargem)]);linha(['Comissão',csvBr(e.pComissao)]);linha(['Financeiro',csvBr(e.pFinanceiro)]);
   linha([]);linha(['RESUMO','Valor (R$)']);
   [['Materiais',r.totalMat],['Mão de obra + encargos',r.moEnc],['Adicionais',r.totalAd],['Custo direto',r.cd],['Overhead',r.bdi],['Custo total do lote',r.ctp],['Custo por '+r.unid,r.cu],
-   ['Preço de venda do lote',r.pv],['Preço por '+r.unid,r.pu],['Impostos (R$)',r.pv*r.pi],['Comissão (R$)',r.pv*r.pc],['Financeiro (R$)',r.pv*r.pf],['Lucro do lote',r.lucro],['Lucro por '+r.unid,r.qp>0?r.lucro/r.qp:NaN]]
+   ['Preço de venda do lote',r.pv],['Preço por '+r.unid,r.pu],['Impostos (R$)',r.pv*r.pi],['Comissão (R$)',r.pv*r.pc],['Financeiro (R$)',r.pv*r.pf],['Lucro do lote',r.lucro],['Lucro por '+r.unid,r.qp>0?r.lucro/r.qp:NaN],['Preço mínimo por '+r.unid+' (lucro zero)',r.precoMin]]
    .forEach(function(x){linha([x[0],csvNum(x[1])]);});
   linha(['Markup',csvNum(r.mk,4)]);
   if(r.erros.length){linha([]);linha(['PENDÊNCIAS']);r.erros.forEach(function(x){linha([x]);});}
@@ -663,6 +768,33 @@ var raiz=document.querySelector('.container');
 raiz.addEventListener('input',function(ev){if(ev.target.id!=='biblioteca'&&ev.target.id!=='arquivoBackup')calcular();});
 raiz.addEventListener('change',function(ev){if(ev.target.id!=='biblioteca'&&ev.target.id!=='arquivoBackup')calcular();});
 window.addEventListener('beforeprint',calcular);
+$('modoImposto').addEventListener('change',aplicarRegimeFixo);
+
+/* ---------- calculadora de valor-hora (guardada à parte dos produtos) ---------- */
+var CHAVE_VH='precificador_valorhora',CAMPOS_VH=['vhRetirada','vhFixos','vhHorasDia','vhDias','vhProdutivo'],valorHora=NaN;
+function calcularValorHora(){
+  var ret=num($('vhRetirada').value),fx=num($('vhFixos').value),h=num($('vhHorasDia').value),d=num($('vhDias').value),pr=num($('vhProdutivo').value)/100;
+  var horas=h*d*pr;
+  valorHora=horas>0?(ret+fx)/horas:NaN;
+  $('vhResultado').textContent=isFinite(valorHora)?fmt(valorHora)+'/h':'—';
+  $('vhDetalhe').textContent=horas>0?'('+fmt(ret+fx)+' por mês ÷ '+fmtNum(horas,2)+' horas produtivas)':'Informe horas, dias e tempo produtivo maiores que zero.';
+  var o={};CAMPOS_VH.forEach(function(k){o[k]=$(k).value;});
+  try{localStorage.setItem(CHAVE_VH,JSON.stringify(o));}catch(err){}
+}
+try{var vhSalvo=JSON.parse(localStorage.getItem(CHAVE_VH)||'null');if(vhSalvo)CAMPOS_VH.forEach(function(k){if(vhSalvo[k]!==undefined)$(k).value=vhSalvo[k];});}catch(err){}
+CAMPOS_VH.forEach(function(k){$(k).addEventListener('input',calcularValorHora);});
+calcularValorHora();
+$('btUsarValorHora').addEventListener('click',function(){
+  if(!isFinite(valorHora)){mostrarStatus('Preencha a calculadora de valor-hora primeiro.','erro');return;}
+  var v=Math.round(valorHora*100)/100,linhas=document.querySelectorAll('#tabelaMaoObra tbody tr'),vazia=null;
+  for(var i=0;i<linhas.length;i++){var t=linhas[i];if(!f(t,'desc').value.trim()&&!num(f(t,'qtd').value)&&!num(f(t,'valor').value)){vazia=t;break;}}
+  if(vazia){f(vazia,'desc').value='Minha hora de trabalho';f(vazia,'qtd').value=1;f(vazia,'unid').value='h';f(vazia,'valor').value=v;calcular();}
+  else addMaoObra('Minha hora de trabalho',1,'h',v);
+  mostrarStatus('Valor-hora de '+fmt(v)+' adicionado à mão de obra. Ajuste a quantidade de horas.');
+});
+
+/* ---------- uso offline / instalação no celular ---------- */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){});}
 migrarSalvamentoAntigo();
 atualizarListaBiblioteca();
 restaurarEstado({});
